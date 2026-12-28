@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChessXP - šah s moćima</title>
+<meta name="description" content="ChessXP je šah 6x6 s moćima. Svaka figura ima svoju moć. Igraj protiv računala besplatno.">
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #0a0f1e;
+  font-family: Arial, sans-serif;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 10px 60px 10px;
+}
+.logo {
+  font-size: 56px;
+  font-weight: 900;
+  font-style: italic;
+  color: #38bdf8;
+  text-shadow: 0 4px 0 #0369a1;
+  margin: 10px 0 0 0;
+}
+.logo span { color: #facc15; text-shadow: 0 4px 0 #a16207; }
+.sub { color: #aab; margin-bottom: 16px; text-align: center; }
+#status {
+  font-size: 20px;
+  font-weight: bold;
+  min-height: 28px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+#board {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  width: 96vw;
+  max-width: 480px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 4px solid #1a2233;
+}
+.square {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 0;
+  font-size: clamp(28px, 9vw, 44px);
+  padding: 0;
+  position: relative;
+  cursor: pointer;
+}
+.light { background: #334155; }
+.dark { background: #1e293b; }
+.square.selected { outline: 4px solid #facc15; outline-offset: -4px; }
+.square.move::after {
+  content: "";
+  position: absolute;
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  background: rgba(74, 222, 128, 0.85);
+  left: 37%;
+  top: 37%;
+}
+.square.capture { outline: 4px solid #ef4444; outline-offset: -4px; }
+.piece {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+}
+.player { background: radial-gradient(circle, #38bdf8, #0369a1); }
+.enemy { background: radial-gradient(circle, #f87171, #991b1b); }
+.glow { box-shadow: 0 0 14px 4px #facc15; }
+.menu {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+button.action {
+  background: #facc15;
+  color: #111;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 25px;
+  font-weight: bold;
+  font-size: 16px;
+  cursor: pointer;
+}
+button.action:disabled { opacity: 0.35; }
+button.ghost { background: #2a3550; color: white; }
+#info {
+  width: 96vw;
+  max-width: 480px;
+  background: #1a2233;
+  border-radius: 16px;
+  padding: 14px 18px;
+  margin-top: 16px;
+  line-height: 1.7;
+  color: #ddd;
+}
+</style>
+</head>
+<body>
+
+<div class="logo">Chess<span>XP</span></div>
+<div class="sub">Šah 6x6, ali svaka figura ima moć ⚡</div>
+
+<div id="status">Tvoj potez</div>
+<div id="board"></div>
+
+<div class="menu">
+  <button class="action" id="powerBtn" onclick="togglePower()" disabled>⚡ Moć</button>
+  <button class="action ghost" onclick="startGame()">🔄 Nova igra</button>
+</div>
+
+<div id="info">
+  <b>Kako se igra:</b> klikni svoju figuru, pa polje kamo ide.
+  Figura koja <b>svijetli žuto</b> još ima moć. Klikni figuru pa gumb ⚡ Moć.<br>
+  🛡️ Pješak: skoči 2 polja &nbsp; 🐴 Konj: teleport<br>
+  🧙 Lovac: prolazi kroz figure &nbsp; 🏰 Top: uništi susjeda<br>
+  👸 Kraljica: oživi izgubljenu figuru &nbsp; 🤴 Kralj: preživi prvi napad<br>
+  Pobjeđuje tko prvi uhvati protivničkog kralja.
+</div>
+
+<script>
+const ICON = {
+  pawn: "🛡️", knight: "🐴", bishop: "🧙",
+  rook: "🏰", queen: "👸", king: "🤴"
+};
+const VALUE = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
+
+let board = [];
+let turn = "player";
+let selected = null;
+let powerMode = false;
+let gameOver = false;
+let lost = { player: [], enemy: [] };
+
+function makePiece(type, color) {
+  return { type: type, color: color, powerUsed: false };
+}
+
+function startGame() {
+  let back = ["rook", "knight", "bishop", "queen", "king", "rook"];
+  board = [];
+  for (let r = 0; r < 6; r++) {
+    board.push([null, null, null, null, null, null]);
+  }
+  for (let c = 0; c < 6; c++) {
+    board[0][c] = makePiece(back[c], "enemy");
+    board[1][c] = makePiece("pawn", "enemy");
+    board[4][c] = makePiece("pawn", "player");
+    board[5][c] = makePiece(back[c], "player");
+  }
+  turn = "player";
+  selected = null;
+  powerMode = false;
+  gameOver = false;
+  lost = { player: [], enemy: [] };
+  setStatus("Tvoj potez");
+  draw();
+}
+
+function setStatus(text) {
+  document.getElementById("status").textContent = text;
+}
+
+function inside(r, c) {
+  return r >= 0 && r < 6 && c >= 0 && c < 6;
+}
+
+function movesFor(r, c, usePower) {
+  let piece = board[r][c];
+  if (!piece) return [];
+  let moves = [];
+  let dir = piece.color === "player" ? -1 : 1;
+
+  function add(nr, nc) {
+    if (!inside(nr, nc)) return false;
+    let target = board[nr][nc];
+    if (!target) { moves.push([nr, nc]); return true; }
+    if (target.color !== piece.color) moves.push([nr, nc]);
+    return false;
+  }
+  function slide(dr, dc, through) {
+    let nr = r + dr, nc = c + dc;
+    while (inside(nr, nc)) {
+      let target = board[nr][nc];
+      if (!target) {
+        moves.push([nr, nc]);
+      } else if (target.color !== piece.color) {
+        moves.push([nr, nc]);
+        if (!through) break;
+      } else if (!through) {
+        break;
+      }
+      nr += dr; nc += dc;
+    }
+  }
+
+  if (usePower) {
+    if (piece.type === "pawn") {
+      if (inside(r + dir, c) && !board[r + dir][c]
+          && inside(r + 2 * dir, c) && !board[r + 2 * dir][c]) {
+        moves.push([r + 2 * dir, c]);
+      }
+    } else if (piece.type === "knight") {
+      for (let nr = 0; nr < 6; nr++) {
+        for (let nc = 0; nc < 6; nc++) {
+          if (!board[nr][nc]) moves.push([nr, nc]);
+        }
+      }
+    } else if (piece.type === "bishop") {
+      slide(-1, -1, true); slide(-1, 1, true);
+      slide(1, -1, true); slide(1, 1, true);
+    } else if (piece.type === "rook") {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          let nr = r + dr, nc = c + dc;
+          if (inside(nr, nc) && board[nr][nc]
+              && board[nr][nc].color !== piece.color) {
+            moves.push([nr, nc]);
+          }
+        }
+      }
+    } else if (piece.type === "queen") {
+      if (lost[piece.color].length > 0) {
+        let rows = piece.color === "player" ? [4, 5] : [0, 1];
+        rows.forEach(function(nr) {
+          for (let nc = 0; nc < 6; nc++) {
+            if (!board[nr][nc]) moves.push([nr, nc]);
+          }
+        });
+      }
+    }
+    return moves;
+  }
+
+  if (piece.type === "pawn") {
+    if (inside(r + dir, c) && !board[r + dir][c]) moves.push([r + dir, c]);
+    [-1, 1].forEach(function(dc) {
+      let nr = r + dir, nc = c + dc;
+      if (inside(nr, nc) && board[nr][nc]
+          && board[nr][nc].color !== piece.color) {
+        moves.push([nr, nc]);
+      }
+    });
+  } else if (piece.type === "knight") {
+    [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]
+      .forEach(function(d) { add(r + d[0], c + d[1]); });
+  } else if (piece.type === "bishop") {
+    slide(-1, -1); slide(-1, 1); slide(1, -1); slide(1, 1);
+  } else if (piece.type === "rook") {
+    slide(-1, 0); slide(1, 0); slide(0, -1); slide(0, 1);
+  } else if (piece.type === "queen") {
+    slide(-1, -1); slide(-1, 1); slide(1, -1); slide(1, 1);
+    slide(-1, 0); slide(1, 0); slide(0, -1); slide(0, 1);
+  } else if (piece.type === "king") {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr || dc) add(r + dr, c + dc);
+      }
+    }
+  }
+  return moves;
+}
+
+function draw() {
+  let el = document.getElementById("board");
+  el.innerHTML = "";
+  let legal = selected ? movesFor(selected[0], selected[1], powerMode) : [];
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) {
+      let btn = document.createElement("button");
+      btn.className = "square " + ((r + c) % 2 === 0 ? "light" : "dark");
+      if (selected && selected[0] === r && selected[1] === c) {
+        btn.classList.add("selected");
+      }
+      legal.forEach(function(m) {
+        if (m[0] === r && m[1] === c) {
+          btn.classList.add(board[r][c] ? "capture" : "move");
+        }
+      });
+      let piece = board[r][c];
+      if (piece) {
+        let span = document.createElement("span");
+        span.className = "piece " + piece.color
+          + (!piece.powerUsed ? " glow" : "");
+        span.textContent = ICON[piece.type];
+        btn.appendChild(span);
+      }
+      btn.onclick = (function(rr, cc) {
+        return function() { clickSquare(rr, cc); };
+      })(r, c);
+      el.appendChild(btn);
+    }
+  }
+  let btn = document.getElementById("powerBtn");
+  if (selected) {
+    let piece = board[selected[0]][selected[1]];
+    btn.disabled = !piece || piece.powerUsed || piece.type === "king";
+    btn.textContent = powerMode ? "⚡ Moć uključena" : "⚡ Moć";
+  } else {
+    btn.disabled = true;
+    btn.textContent = "⚡ Moć";
+  }
+}
+
+function togglePower() {
+  powerMode = !powerMode;
+  draw();
+}
+
+function clickSquare(r, c) {
+  if (gameOver || turn !== "player") return;
+  let piece = board[r][c];
+  if (selected) {
+    let legal = movesFor(selected[0], selected[1], powerMode);
+    let ok = legal.some(function(m) { return m[0] === r && m[1] === c; });
+    if (ok) {
+      doMove(selected[0], selected[1], r, c, powerMode);
+      return;
+    }
+  }
+  if (piece && piece.color === "player") {
+    selected = [r, c];
+    powerMode = false;
+  } else {
+    selected = null;
+    powerMode = false;
+  }
+  draw();
+}
+
+function doMove(r, c, nr, nc, usePower) {
+  let piece = board[r][c];
+  let target = board[nr][nc];
+  let message = "";
+
+  if (usePower) piece.powerUsed = true;
+
+  if (usePower && piece.type === "rook") {
+    lost[target.color].push(target.type);
+    board[nr][nc] = null;
+    message = "🏰 Top je uništio " + ICON[target.type] + "!";
+  } else if (usePower && piece.type === "queen") {
+    lost[piece.color].sort(function(a, b) { return VALUE[b] - VALUE[a]; });
+    let revived = lost[piece.color].shift();
+    let newPiece = makePiece(revived, piece.color);
+    newPiece.powerUsed = true;
+    board[nr][nc] = newPiece;
+    message = "👸 Kraljica je oživjela " + ICON[revived] + "!";
+  } else if (target && target.type === "king" && !target.powerUsed) {
+    target.powerUsed = true;
+    message = "🤴 Kralj je preživio prvi napad! Moć potrošena.";
+  } else {
+    if (target) {
+      lost[target.color].push(target.type);
+      if (target.type === "king") {
+        board[nr][nc] = piece;
+        board[r][c] = null;
+        gameOver = true;
+        selected = null;
+        draw();
+        setStatus(piece.color === "player"
+          ? "🏆 Pobijedio si!" : "💀 Računalo je pobijedilo!");
+        return;
+      }
+    }
+    board[nr][nc] = piece;
+    board[r][c] = null;
+    if (piece.type === "pawn" && (nr === 0 || nr === 5)) {
+      piece.type = "queen";
+      message = "🛡️ Pješak je postao kraljica 👸!";
+    }
+  }
+
+  selected = null;
+  powerMode = false;
+  turn = turn === "player" ? "enemy" : "player";
+  draw();
+  if (turn === "enemy") {
+    setStatus(message || "Računalo razmišlja...");
+    setTimeout(enemyMove, 700);
+  } else {
+    setStatus(message ? message + " Tvoj potez" : "Tvoj potez");
+  }
+}
+
+function enemyMove() {
+  if (gameOver) return;
+  let options = [];
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) {
+      let piece = board[r][c];
+      if (!piece || piece.color !== "enemy") continue;
+      movesFor(r, c, false).forEach(function(m) {
+        let target = board[m[0]][m[1]];
+        let score = Math.random() * 2;
+        if (target) {
+          score += VALUE[target.type] * 10;
+          if (target.type === "king" && !target.powerUsed) score -= 50;
+        }
+        if (piece.type === "pawn") score += m[0] * 0.3;
+        options.push({ r: r, c: c, nr: m[0], nc: m[1], score: score });
+      });
+    }
+  }
+  if (options.length === 0) {
+    gameOver = true;
+    setStatus("🏆 Računalo nema poteza. Pobijedio si!");
+    return;
+  }
+  options.sort(function(a, b) { return b.score - a.score; });
+  let best = options[0];
+  doMove(best.r, best.c, best.nr, best.nc, false);
+}
+
+startGame();
+</script>
+</body>
+</html>
