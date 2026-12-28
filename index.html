@@ -8,96 +8,129 @@
 <meta name="description" content="ChessXP je šah 6x6 s moćima. Igraj protiv računala besplatno.">
 <style>
 * { box-sizing: border-box; }
-:root {
-  --light: #334155; --dark: #1e293b;
-  --p1: #38bdf8; --p2: #0369a1;
-  --e1: #f87171; --e2: #991b1b;
+:root { --light:#334155; --dark:#1e293b; --p1:#38bdf8; --p2:#0369a1; --e1:#f87171; --e2:#991b1b; }
+body { margin:0; background:#0a0f1e; font-family:Arial,sans-serif; color:white;
+  display:flex; flex-direction:column; align-items:center; padding:20px 10px 60px; overflow-x:hidden; }
+.logo { font-size:64px; font-weight:900; font-style:italic; color:#38bdf8;
+  text-shadow:0 4px 0 #0369a1; margin:16px 0 0; text-align:center; }
+.logo span { color:#facc15; text-shadow:0 4px 0 #a16207; }
+.sub { color:#aab; margin-bottom:18px; text-align:center; }
+.screen { width:96vw; max-width:480px; display:flex; flex-direction:column; align-items:center; }
+.hidden { display:none; }
+.card { width:100%; background:#1a2233; border-radius:18px; padding:16px 18px;
+  margin-bottom:14px; line-height:1.7; color:#ddd; }
+.stats { display:flex; justify-content:space-around; text-align:center; font-size:15px; }
+.stats b { display:block; font-size:28px; color:white; }
+.xpbar { width:100%; height:16px; background:#0a0f1e; border-radius:10px; overflow:hidden; margin-top:8px; }
+.xpfill { height:100%; background:linear-gradient(90deg,#38bdf8,#facc15); border-radius:10px; }
+button.action { background:#facc15; color:#111; border:none; padding:14px 22px;
+  border-radius:28px; font-weight:bold; font-size:16px; cursor:pointer; margin:5px; }
+button.play { font-size:30px; padding:18px 70px; background:#22c55e; color:white;
+  box-shadow:0 6px 0 #15803d; margin:10px 0 18px; }
+button.ghost { background:#2a3550; color:white; }
+button.action:disabled { opacity:.35; }
+.diff { display:flex; gap:8px; justify-content:center; }
+.diff button { background:#2a3550; color:white; border:3px solid transparent; padding:10px 18px;
+  border-radius:22px; font-weight:bold; font-size:15px; cursor:pointer; }
+.diff button.active { border-color:#facc15; background:#3b4a6b; }
+#status { font-size:20px; font-weight:bold; min-height:28px; margin-bottom:10px; text-align:center; }
+#board { display:grid; grid-template-columns:repeat(6,1fr); width:96vw; max-width:480px;
+  border-radius:16px; overflow:hidden; border:4px solid #1a2233; }
+.square { aspect-ratio:1; border:none; border-radius:0; font-size:clamp(28px,9vw,44px);
+  padding:0; position:relative; cursor:pointer; }
+.light { background:var(--light); } .dark { background:var(--dark); }
+.square.selected { outline:4px solid #facc15; outline-offset:-4px; }
+.square.hintSq { outline:4px solid #22c55e; outline-offset:-4px; }
+.square.move::after { content:""; position:absolute; width:26%; height:26%; border-radius:50%;
+  background:rgba(74,222,128,.85); left:37%; top:37%; }
+.square.capture { outline:4px solid #ef4444; outline-offset:-4px; }
+.piece { display:inline-flex; align-items:center; justify-content:center; width:82%; height:82%; border-radius:50%; }
+.player { background:radial-gradient(circle,var(--p1),var(--p2)); }
+.enemy { background:radial-gradient(circle,var(--e1),var(--e2)); }
+.glow { box-shadow:0 0 14px 4px #facc15; }
+.menu { display:flex; gap:6px; margin-top:14px; flex-wrap:wrap; justify-content:center; }
+.shopItem { display:flex; justify-content:space-between; align-items:center; background:#232f47;
+  border-radius:14px; padding:10px 14px; margin-bottom:10px; }
+.shopItem button { background:#facc15; border:none; padding:9px 16px; border-radius:20px;
+  font-weight:bold; cursor:pointer; white-space:nowrap; }
+.confetti { position:fixed; top:-40px; font-size:30px; animation:fall 2.6s linear forwards;
+  z-index:50; pointer-events:none; }
+@keyframes fall { to { transform:translateY(110vh) rotate(540deg); } }
+
+/* BRILJANTNA ANIMACIJA */
+#brilliantOverlay { position:fixed; inset:0; background:rgba(0,0,0,.88); z-index:100;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }
+#brilliantOverlay.hidden { display:none; }
+#brilliantText { font-size:44px; font-weight:900; font-style:italic; color:#facc15;
+  text-shadow:0 4px 0 #a16207; animation:zoomIn .5s ease-out; text-align:center; }
+#brilliantCoins { font-size:24px; font-weight:bold; margin-top:8px; animation:zoomIn .5s .2s ease-out backwards; }
+@keyframes zoomIn { from { transform:scale(0); } to { transform:scale(1); } }
+#stage { position:relative; width:100%; height:240px; margin-top:30px; }
+#attacker, #victim { position:absolute; font-size:110px; top:60px; }
+#victim { right:12%; animation:victimFly 2.2s ease-in forwards; }
+#dust { position:absolute; font-size:60px; top:130px; left:0; opacity:0; }
+#beam { position:absolute; height:14px; top:115px; left:30%; width:0;
+  background:linear-gradient(90deg,#a855f7,#facc15); border-radius:8px;
+  box-shadow:0 0 24px 8px #a855f7; opacity:0; }
+@keyframes victimFly {
+  0%,45% { transform:translate(0,0) rotate(0); opacity:1; }
+  70% { transform:translate(120px,-160px) rotate(300deg); opacity:1; }
+  100% { transform:translate(260px,60px) rotate(620deg); opacity:0; }
 }
-body {
-  margin: 0; background: #0a0f1e; font-family: Arial, sans-serif;
-  color: white; display: flex; flex-direction: column;
-  align-items: center; padding: 20px 10px 60px 10px; overflow-x: hidden;
+.anim-rook { left:-140px; animation:rookDash 2.2s ease-in forwards; }
+@keyframes rookDash {
+  0% { left:-140px; } 45% { left:52%; } 60% { left:46%; } 100% { left:46%; }
 }
-.logo {
-  font-size: 64px; font-weight: 900; font-style: italic; color: #38bdf8;
-  text-shadow: 0 4px 0 #0369a1; margin: 16px 0 0 0; text-align: center;
+.anim-rook + #dust { animation:dustTrail 2.2s forwards; }
+@keyframes dustTrail {
+  0% { opacity:0; left:0; } 20% { opacity:1; } 50% { opacity:1; left:38%; } 100% { opacity:0; left:42%; }
 }
-.logo span { color: #facc15; text-shadow: 0 4px 0 #a16207; }
-.sub { color: #aab; margin-bottom: 18px; text-align: center; }
-.screen {
-  width: 96vw; max-width: 480px; display: flex;
-  flex-direction: column; align-items: center;
+.anim-knight { left:8%; animation:knightJump 2.2s ease-in-out forwards; }
+@keyframes knightJump {
+  0% { left:8%; top:60px; } 25% { left:30%; top:-70px; }
+  48% { left:54%; top:60px; } 60% { left:54%; top:30px; } 100% { left:54%; top:60px; }
 }
-.hidden { display: none; }
-.card {
-  width: 100%; background: #1a2233; border-radius: 18px;
-  padding: 16px 18px; margin-bottom: 14px; line-height: 1.7; color: #ddd;
+.anim-bishop { left:10%; animation:bishopCast 2.2s forwards; }
+@keyframes bishopCast {
+  0% { left:10%; transform:scale(1); } 30% { left:14%; transform:scale(1.25) rotate(-8deg); }
+  50%,100% { left:14%; transform:scale(1.1); }
 }
-.stats { display: flex; justify-content: space-around; text-align: center; font-size: 15px; }
-.stats b { display: block; font-size: 28px; color: white; }
-.xpbar { width: 100%; height: 16px; background: #0a0f1e; border-radius: 10px; overflow: hidden; margin-top: 8px; }
-.xpfill { height: 100%; background: linear-gradient(90deg, #38bdf8, #facc15); border-radius: 10px; }
-button.action {
-  background: #facc15; color: #111; border: none; padding: 14px 22px;
-  border-radius: 28px; font-weight: bold; font-size: 16px; cursor: pointer; margin: 5px;
+.beamOn { animation:beamShoot 2.2s forwards; }
+@keyframes beamShoot {
+  0%,30% { width:0; opacity:0; } 45%,70% { width:42%; opacity:1; } 100% { width:42%; opacity:0; }
 }
-button.play {
-  font-size: 30px; padding: 18px 70px; background: #22c55e; color: white;
-  box-shadow: 0 6px 0 #15803d; margin: 10px 0 18px 0;
+.anim-pawn { left:-100px; animation:pawnRun 2.2s forwards; }
+@keyframes pawnRun {
+  0% { left:-100px; transform:rotate(0); }
+  15% { transform:rotate(-12deg); } 30% { transform:rotate(12deg); }
+  45% { left:54%; transform:rotate(35deg); } 100% { left:50%; transform:rotate(0); }
 }
-button.ghost { background: #2a3550; color: white; }
-button.action:disabled { opacity: 0.35; }
-.diff { display: flex; gap: 8px; justify-content: center; }
-.diff button {
-  background: #2a3550; color: white; border: 3px solid transparent;
-  padding: 10px 18px; border-radius: 22px; font-weight: bold;
-  font-size: 15px; cursor: pointer;
+.anim-queen { left:-140px; animation:queenSpin 2.2s forwards; }
+@keyframes queenSpin {
+  0% { left:-140px; transform:rotate(0) scale(1); }
+  45% { left:52%; transform:rotate(720deg) scale(1.3); }
+  100% { left:48%; transform:rotate(720deg) scale(1.15); }
 }
-.diff button.active { border-color: #facc15; background: #3b4a6b; }
-#status { font-size: 20px; font-weight: bold; min-height: 28px; margin-bottom: 10px; text-align: center; }
-#board {
-  display: grid; grid-template-columns: repeat(6, 1fr);
-  width: 96vw; max-width: 480px; border-radius: 16px;
-  overflow: hidden; border: 4px solid #1a2233;
+.anim-king { left:-140px; animation:kingWalk 2.2s forwards; }
+@keyframes kingWalk {
+  0% { left:-140px; } 45% { left:50%; transform:scale(1.2); } 100% { left:50%; transform:scale(1.35); }
 }
-.square {
-  aspect-ratio: 1; border: none; border-radius: 0;
-  font-size: clamp(28px, 9vw, 44px); padding: 0; position: relative; cursor: pointer;
-}
-.light { background: var(--light); }
-.dark { background: var(--dark); }
-.square.selected { outline: 4px solid #facc15; outline-offset: -4px; }
-.square.hintSq { outline: 4px solid #22c55e; outline-offset: -4px; }
-.square.move::after {
-  content: ""; position: absolute; width: 26%; height: 26%;
-  border-radius: 50%; background: rgba(74, 222, 128, 0.85); left: 37%; top: 37%;
-}
-.square.capture { outline: 4px solid #ef4444; outline-offset: -4px; }
-.piece {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 82%; height: 82%; border-radius: 50%;
-}
-.player { background: radial-gradient(circle, var(--p1), var(--p2)); }
-.enemy { background: radial-gradient(circle, var(--e1), var(--e2)); }
-.glow { box-shadow: 0 0 14px 4px #facc15; }
-.menu { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
-.shopItem {
-  display: flex; justify-content: space-between; align-items: center;
-  background: #232f47; border-radius: 14px; padding: 10px 14px; margin-bottom: 10px;
-}
-.shopItem button {
-  background: #facc15; border: none; padding: 9px 16px; border-radius: 20px;
-  font-weight: bold; cursor: pointer; white-space: nowrap;
-}
-.shopItem button:disabled { opacity: 0.4; }
-.confetti {
-  position: fixed; top: -40px; font-size: 30px;
-  animation: fall 2.6s linear forwards; z-index: 50; pointer-events: none;
-}
-@keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+#skipText { color:#aab; margin-top:20px; font-size:14px; }
 </style>
 </head>
 <body>
+
+<div id="brilliantOverlay" class="hidden" onclick="skipBrilliant()">
+  <div id="brilliantText"></div>
+  <div id="brilliantCoins">+10 🪙</div>
+  <div id="stage">
+    <div id="attacker"></div>
+    <div id="dust">💨💨💨</div>
+    <div id="beam"></div>
+    <div id="victim"></div>
+  </div>
+  <div id="skipText"></div>
+</div>
 
 <div class="screen" id="homeScreen">
   <div class="logo">Chess<span>XP</span></div>
@@ -169,39 +202,43 @@ const TEXT = {
     tagline:"Šah 6x6, ali svaka figura ima moć ⚡", wins:"Pobjede", losses:"Porazi",
     level:"Razina", difficulty:"Težina računala:", easy:"😊 Lako", medium:"😐 Srednje",
     hard:"😈 Teško", shop:"🛒 Trgovina", help:"❓ Kako se igra", sound:"Zvuk",
-    back:"🏠 Natrag", newGame:"🔄 Nova igra", surrender:"🏳️ Predaj se",
-    home:"🏠 Početna", power:"⚡ Moć", powerOn:"⚡ Moć uključena",
-    yourTurn:"Tvoj potez", thinking:"Računalo razmišlja...", move:"Potez",
-    won:"🏆 Pobijedio si!", lost:"💀 Računalo je pobijedilo.",
+    back:"🏠 Natrag", newGame:"🔄 Nova igra", surrender:"🏳️ Predaj se", home:"🏠 Početna",
+    power:"⚡ Moć", powerOn:"⚡ Moć uključena", yourTurn:"Tvoj potez",
+    thinking:"Računalo razmišlja...", move:"Potez", won:"🏆 Pobijedio si!",
+    lost:"💀 Računalo je pobijedilo.",
     kingSaved:"🤴 Kralj je preživio prvi napad! Moć potrošena.",
     lifeSaved:"❤️ Dodatni život je spasio kralja!",
     promoted:"🛡️ Pješak je postao kraljica 👸!",
     destroyed:"🏰 Top je uništio", revived:"👸 Kraljica je oživjela",
+    bishopKill:"🧙 Lovac je prošao i ubio sve na putu!",
+    brilliant:"BRILJANTNO!!", skip:"Klikni bilo gdje za preskočiti",
     xpTo:"XP do razine", shopTitle:"🛒 Trgovina", buy:"Kupi", use:"Koristi",
-    using:"U upotrebi ✔", owned:"Imaš", notEnough:"Nemaš dovoljno novaca!",
-    bought:"Kupljeno! 🎉", boards:"Ploče", skins:"Figure", helpers:"Pomoći",
+    using:"U upotrebi ✔", notEnough:"Nemaš dovoljno novaca!",
+    boards:"Ploče", skins:"Figure", helpers:"Pomoći",
     undo:"↩️ Vrati potez", hint:"💡 Savjet", life:"❤️ Život kralju",
     levelUp:"⭐ Nova razina!", title5:"🥉 Viteški", title10:"⭐ Majstor",
-    helpHtml:"<b>Cilj:</b> uhvati protivničkog kralja 🤴.<br>Klikni svoju figuru pa polje kamo ide. Zeleno = možeš tamo, crveno = jedeš protivnika.<br><br>Figura koja <b>svijetli žuto</b> ima moć. Klikni figuru pa ⚡ Moć. Svaka moć radi jednom.<br><br>🛡️ <b>Pješak</b> - 1 polje naprijed, jede ukoso. Moć: skoči 2.<br>🐴 <b>Konj</b> - slovo L. Moć: teleport bilo kamo slobodno.<br>🧙 <b>Lovac</b> - ukoso. Moć: prolazi kroz figure.<br>🏰 <b>Top</b> - ravno. Moć: uništi protivnika pored sebe.<br>👸 <b>Kraljica</b> - svi smjerovi. Moć: oživi izgubljenu figuru.<br>🤴 <b>Kralj</b> - 1 polje bilo kamo. Moć: preživi prvi napad.<br><br>Pješak na kraju postaje kraljica 👸<br>Pobjeda daje XP i novce 🪙 za trgovinu."
+    helpHtml:"<b>Cilj:</b> uhvati protivničkog kralja 🤴.<br>Klikni svoju figuru pa polje kamo ide. Zeleno = možeš tamo, crveno = jedeš protivnika.<br><br>Figura koja <b>svijetli žuto</b> ima moć. Klikni figuru pa ⚡ Moć. Svaka moć radi jednom.<br><br>🛡️ <b>Pješak</b> - 1 polje naprijed, jede ukoso. Moć: skoči 2.<br>🐴 <b>Konj</b> - slovo L. Moć: teleport bilo kamo slobodno.<br>🧙 <b>Lovac</b> - ukoso. Moć: prolazi kroz figure i <b>ubija sve protivnike na putu</b>, mora stati na slobodno polje.<br>🏰 <b>Top</b> - ravno. Moć: uništi protivnika pored sebe.<br>👸 <b>Kraljica</b> - svi smjerovi. Moć: oživi izgubljenu figuru.<br>🤴 <b>Kralj</b> - 1 polje bilo kamo. Moć: preživi prvi napad.<br><br>Pješak na kraju postaje kraljica 👸<br>Žrtvuješ figuru, a potez je svejedno najbolji? To je <b>BRILJANTNO!!</b> +10 🪙"
   },
   en: {
     tagline:"6x6 chess, but every piece has a power ⚡", wins:"Wins", losses:"Losses",
     level:"Level", difficulty:"Computer difficulty:", easy:"😊 Easy", medium:"😐 Medium",
     hard:"😈 Hard", shop:"🛒 Shop", help:"❓ How to play", sound:"Sound",
-    back:"🏠 Back", newGame:"🔄 New game", surrender:"🏳️ Surrender",
-    home:"🏠 Home", power:"⚡ Power", powerOn:"⚡ Power on",
-    yourTurn:"Your turn", thinking:"Computer is thinking...", move:"Move",
-    won:"🏆 You won!", lost:"💀 The computer won.",
+    back:"🏠 Back", newGame:"🔄 New game", surrender:"🏳️ Surrender", home:"🏠 Home",
+    power:"⚡ Power", powerOn:"⚡ Power on", yourTurn:"Your turn",
+    thinking:"Computer is thinking...", move:"Move", won:"🏆 You won!",
+    lost:"💀 The computer won.",
     kingSaved:"🤴 The king survived the first attack! Power used.",
     lifeSaved:"❤️ The extra life saved the king!",
     promoted:"🛡️ Pawn became a queen 👸!",
     destroyed:"🏰 Rook destroyed", revived:"👸 Queen revived",
+    bishopKill:"🧙 Bishop passed through and killed everyone in the way!",
+    brilliant:"BRILLIANT!!", skip:"Tap anywhere to skip",
     xpTo:"XP to level", shopTitle:"🛒 Shop", buy:"Buy", use:"Use",
-    using:"In use ✔", owned:"Owned", notEnough:"Not enough coins!",
-    bought:"Bought! 🎉", boards:"Boards", skins:"Pieces", helpers:"Helpers",
+    using:"In use ✔", notEnough:"Not enough coins!",
+    boards:"Boards", skins:"Pieces", helpers:"Helpers",
     undo:"↩️ Undo", hint:"💡 Hint", life:"❤️ King life",
     levelUp:"⭐ New level!", title5:"🥉 Knight", title10:"⭐ Master",
-    helpHtml:"<b>Goal:</b> capture the enemy king 🤴.<br>Click your piece, then where it goes. Green = can move, red = capture.<br><br>A piece <b>glowing yellow</b> has a power. Click it, then ⚡ Power. Each power works once.<br><br>🛡️ <b>Pawn</b> - 1 forward, captures diagonally. Power: jump 2.<br>🐴 <b>Knight</b> - L shape. Power: teleport to any empty square.<br>🧙 <b>Bishop</b> - diagonal. Power: moves through pieces.<br>🏰 <b>Rook</b> - straight. Power: destroy a neighbour enemy.<br>👸 <b>Queen</b> - all directions. Power: revive a lost piece.<br>🤴 <b>King</b> - 1 square anywhere. Power: survive first attack.<br><br>Pawn reaching the end becomes a queen 👸<br>Winning gives XP and coins 🪙 for the shop."
+    helpHtml:"<b>Goal:</b> capture the enemy king 🤴.<br>Click your piece, then where it goes. Green = can move, red = capture.<br><br>A piece <b>glowing yellow</b> has a power. Click it, then ⚡ Power. Each power works once.<br><br>🛡️ <b>Pawn</b> - 1 forward, captures diagonally. Power: jump 2.<br>🐴 <b>Knight</b> - L shape. Power: teleport to any empty square.<br>🧙 <b>Bishop</b> - diagonal. Power: passes through pieces and <b>kills every enemy in the way</b>, must land on an empty square.<br>🏰 <b>Rook</b> - straight. Power: destroy a neighbour enemy.<br>👸 <b>Queen</b> - all directions. Power: revive a lost piece.<br>🤴 <b>King</b> - 1 square anywhere. Power: survive first attack.<br><br>Pawn reaching the end becomes a queen 👸<br>Sacrifice a piece and it is still the best move? That is <b>BRILLIANT!!</b> +10 🪙"
   }
 };
 
@@ -218,599 +255,604 @@ const SKINS = [
   { id:"neon", hr:"Neonske", en:"Neon", price:150, p1:"#4ade80", p2:"#166534", e1:"#e879f9", e2:"#701a75" },
   { id:"ice", hr:"Ledene", en:"Ice", price:150, p1:"#e0f2fe", p2:"#0284c7", e1:"#fecdd3", e2:"#be123c" }
 ];
-const HELPERS = [
-  { id:"undo", price:20 }, { id:"hint", price:15 }, { id:"life", price:40 }
-];
+const HELPERS = [ { id:"undo", price:20 }, { id:"hint", price:15 }, { id:"life", price:40 } ];
 
 let stats = JSON.parse(localStorage.getItem("chessxpStats") || "{}");
 stats = Object.assign({
   wins:0, losses:0, xp:0, coins:0, sound:true, difficulty:"easy", lang:"hr",
-  ownedBoards:["classic"], ownedSkins:["classic"],
-  board:"classic", skin:"classic",
+  ownedBoards:["classic"], ownedSkins:["classic"], board:"classic", skin:"classic",
   helpers:{ undo:0, hint:0, life:0 }
 }, stats);
 if (!stats.helpers) stats.helpers = { undo:0, hint:0, life:0 };
 
-function t(key) { return TEXT[stats.lang][key]; }
-function level() { return Math.floor(stats.xp / 100) + 1; }
-function saveStats() {
-  localStorage.setItem("chessxpStats", JSON.stringify(stats));
-  drawHome();
+function t(k){ return TEXT[stats.lang][k]; }
+function level(){ return Math.floor(stats.xp/100)+1; }
+function saveStats(){ localStorage.setItem("chessxpStats", JSON.stringify(stats)); drawHome(); }
+function applyTheme(){
+  let b = BOARDS.find(x=>x.id===stats.board) || BOARDS[0];
+  let s = SKINS.find(x=>x.id===stats.skin) || SKINS[0];
+  let r = document.documentElement.style;
+  r.setProperty("--light",b.light); r.setProperty("--dark",b.dark);
+  r.setProperty("--p1",s.p1); r.setProperty("--p2",s.p2);
+  r.setProperty("--e1",s.e1); r.setProperty("--e2",s.e2);
 }
-function applyTheme() {
-  let b = BOARDS.find(function(x){ return x.id === stats.board; }) || BOARDS[0];
-  let s = SKINS.find(function(x){ return x.id === stats.skin; }) || SKINS[0];
-  let root = document.documentElement.style;
-  root.setProperty("--light", b.light); root.setProperty("--dark", b.dark);
-  root.setProperty("--p1", s.p1); root.setProperty("--p2", s.p2);
-  root.setProperty("--e1", s.e1); root.setProperty("--e2", s.e2);
-}
-function drawHome() {
-  // Nagrade za razine
-  if (level() >= 2 && !stats.ownedBoards.includes("gold")) stats.ownedBoards.push("gold");
-  if (level() >= 5 && !stats.ownedSkins.includes("gold")) stats.ownedSkins.push("gold");
+function drawHome(){
+  if (level()>=2 && !stats.ownedBoards.includes("gold")) stats.ownedBoards.push("gold");
+  if (level()>=5 && !stats.ownedSkins.includes("gold")) stats.ownedSkins.push("gold");
   applyTheme();
-  document.getElementById("tagline").textContent = t("tagline");
-  document.getElementById("lblWins").textContent = t("wins");
-  document.getElementById("lblLosses").textContent = t("losses");
-  document.getElementById("lblLevel").textContent = t("level");
-  document.getElementById("statWins").textContent = stats.wins;
-  document.getElementById("statLosses").textContent = stats.losses;
-  document.getElementById("statLevel").textContent = level();
-  document.getElementById("statCoins").textContent = stats.coins;
-  document.getElementById("xpText").textContent =
-    (stats.xp % 100) + " / 100 " + t("xpTo") + " " + (level() + 1);
-  document.getElementById("titleText").textContent =
-    level() >= 10 ? t("title10") : level() >= 5 ? t("title5") : "";
-  document.getElementById("xpFill").style.width = (stats.xp % 100) + "%";
-  document.getElementById("lblDifficulty").textContent = t("difficulty");
-  document.getElementById("diffEasy").textContent = t("easy");
-  document.getElementById("diffMedium").textContent = t("medium");
-  document.getElementById("diffHard").textContent = t("hard");
-  document.getElementById("btnShop").textContent = t("shop");
-  document.getElementById("btnHelp").textContent = t("help");
-  document.getElementById("helpCard").innerHTML = t("helpHtml");
-  document.getElementById("soundBtn").textContent =
-    (stats.sound ? "🔊 " : "🔇 ") + t("sound");
-  document.getElementById("shopTitle").textContent = t("shopTitle");
-  document.getElementById("btnBackShop").textContent = t("back");
-  document.getElementById("btnNew").textContent = t("newGame");
-  document.getElementById("btnSurrender").textContent = t("surrender");
-  document.getElementById("btnHome").textContent = t("home");
-  document.getElementById("langHr").classList.toggle("active", stats.lang === "hr");
-  document.getElementById("langEn").classList.toggle("active", stats.lang === "en");
-  ["easy","medium","hard"].forEach(function(d) {
-    let id = "diff" + d.charAt(0).toUpperCase() + d.slice(1);
-    document.getElementById(id).classList.toggle("active", stats.difficulty === d);
+  const set=(id,v)=>document.getElementById(id).textContent=v;
+  set("tagline",t("tagline")); set("lblWins",t("wins")); set("lblLosses",t("losses"));
+  set("lblLevel",t("level")); set("statWins",stats.wins); set("statLosses",stats.losses);
+  set("statLevel",level()); set("statCoins",stats.coins);
+  set("xpText",(stats.xp%100)+" / 100 "+t("xpTo")+" "+(level()+1));
+  set("titleText", level()>=10?t("title10"):level()>=5?t("title5"):"");
+  document.getElementById("xpFill").style.width=(stats.xp%100)+"%";
+  set("lblDifficulty",t("difficulty")); set("diffEasy",t("easy"));
+  set("diffMedium",t("medium")); set("diffHard",t("hard"));
+  set("btnShop",t("shop")); set("btnHelp",t("help"));
+  document.getElementById("helpCard").innerHTML=t("helpHtml");
+  set("soundBtn",(stats.sound?"🔊 ":"🔇 ")+t("sound"));
+  set("shopTitle",t("shopTitle")); set("btnBackShop",t("back"));
+  set("btnNew",t("newGame")); set("btnSurrender",t("surrender")); set("btnHome",t("home"));
+  document.getElementById("langHr").classList.toggle("active",stats.lang==="hr");
+  document.getElementById("langEn").classList.toggle("active",stats.lang==="en");
+  ["easy","medium","hard"].forEach(d=>{
+    document.getElementById("diff"+d[0].toUpperCase()+d.slice(1))
+      .classList.toggle("active",stats.difficulty===d);
   });
 }
-function setLang(l) { stats.lang = l; saveStats(); beep(600); }
-function setDifficulty(d) { stats.difficulty = d; saveStats(); beep(600); }
-function toggleSound() { stats.sound = !stats.sound; saveStats(); if (stats.sound) beep(700); }
-function toggleHelp() { document.getElementById("helpCard").classList.toggle("hidden"); }
+function setLang(l){ stats.lang=l; saveStats(); beep(600); }
+function setDifficulty(d){ stats.difficulty=d; saveStats(); beep(600); }
+function toggleSound(){ stats.sound=!stats.sound; saveStats(); if(stats.sound) beep(700); }
+function toggleHelp(){ document.getElementById("helpCard").classList.toggle("hidden"); }
 
-// ---------- TRGOVINA ----------
-function showShop() {
+function showShop(){
   document.getElementById("homeScreen").classList.add("hidden");
   document.getElementById("shopScreen").classList.remove("hidden");
   drawShop();
 }
-function drawShop() {
-  document.getElementById("shopCoins").textContent = stats.coins;
-  let html = "<b>" + t("boards") + "</b>";
-  BOARDS.forEach(function(b) {
-    let owned = stats.ownedBoards.includes(b.id);
-    let btn = stats.board === b.id ? t("using")
-      : owned ? t("use") : t("buy") + " " + b.price + " 🪙";
-    html += '<div class="shopItem"><span>🎨 ' + b[stats.lang] + '</span>'
-      + '<button onclick="buyBoard(\'' + b.id + '\')">' + btn + "</button></div>";
+function drawShop(){
+  document.getElementById("shopCoins").textContent=stats.coins;
+  let html="<b>"+t("boards")+"</b>";
+  BOARDS.forEach(b=>{
+    let btn=stats.board===b.id?t("using"):stats.ownedBoards.includes(b.id)?t("use"):t("buy")+" "+b.price+" 🪙";
+    html+='<div class="shopItem"><span>🎨 '+b[stats.lang]+'</span><button onclick="buyBoard(\''+b.id+'\')">'+btn+"</button></div>";
   });
-  html += "<b>" + t("skins") + "</b>";
-  SKINS.forEach(function(s) {
-    let owned = stats.ownedSkins.includes(s.id);
-    let btn = stats.skin === s.id ? t("using")
-      : owned ? t("use") : t("buy") + " " + s.price + " 🪙";
-    html += '<div class="shopItem"><span>♟️ ' + s[stats.lang] + '</span>'
-      + '<button onclick="buySkin(\'' + s.id + '\')">' + btn + "</button></div>";
+  html+="<b>"+t("skins")+"</b>";
+  SKINS.forEach(s=>{
+    let btn=stats.skin===s.id?t("using"):stats.ownedSkins.includes(s.id)?t("use"):t("buy")+" "+s.price+" 🪙";
+    html+='<div class="shopItem"><span>♟️ '+s[stats.lang]+'</span><button onclick="buySkin(\''+s.id+'\')">'+btn+"</button></div>";
   });
-  html += "<b>" + t("helpers") + "</b>";
-  HELPERS.forEach(function(h) {
-    html += '<div class="shopItem"><span>' + t(h.id) + " × " + stats.helpers[h.id]
-      + '</span><button onclick="buyHelper(\'' + h.id + '\')">'
-      + t("buy") + " " + h.price + " 🪙</button></div>";
+  html+="<b>"+t("helpers")+"</b>";
+  HELPERS.forEach(h=>{
+    html+='<div class="shopItem"><span>'+t(h.id)+" × "+stats.helpers[h.id]+
+      '</span><button onclick="buyHelper(\''+h.id+'\')">'+t("buy")+" "+h.price+" 🪙</button></div>";
   });
-  document.getElementById("shopList").innerHTML = html;
+  document.getElementById("shopList").innerHTML=html;
 }
-function pay(price) {
-  if (stats.coins < price) { alert(t("notEnough")); return false; }
-  stats.coins -= price;
-  beep(1000);
-  return true;
-}
-function buyBoard(id) {
-  let b = BOARDS.find(function(x){ return x.id === id; });
-  if (!stats.ownedBoards.includes(id)) {
-    if (!pay(b.price)) return;
-    stats.ownedBoards.push(id);
-  }
-  stats.board = id;
-  saveStats(); drawShop();
-}
-function buySkin(id) {
-  let s = SKINS.find(function(x){ return x.id === id; });
-  if (!stats.ownedSkins.includes(id)) {
-    if (!pay(s.price)) return;
-    stats.ownedSkins.push(id);
-  }
-  stats.skin = id;
-  saveStats(); drawShop();
-}
-function buyHelper(id) {
-  let h = HELPERS.find(function(x){ return x.id === id; });
-  if (!pay(h.price)) return;
-  stats.helpers[id]++;
-  saveStats(); drawShop();
+function pay(p){ if(stats.coins<p){ alert(t("notEnough")); return false; } stats.coins-=p; beep(1000); return true; }
+function buyBoard(id){ let b=BOARDS.find(x=>x.id===id);
+  if(!stats.ownedBoards.includes(id)){ if(!pay(b.price)) return; stats.ownedBoards.push(id); }
+  stats.board=id; saveStats(); drawShop(); }
+function buySkin(id){ let s=SKINS.find(x=>x.id===id);
+  if(!stats.ownedSkins.includes(id)){ if(!pay(s.price)) return; stats.ownedSkins.push(id); }
+  stats.skin=id; saveStats(); drawShop(); }
+function buyHelper(id){ let h=HELPERS.find(x=>x.id===id);
+  if(!pay(h.price)) return; stats.helpers[id]++; saveStats(); drawShop(); }
+
+let audioCtx=null;
+function beep(freq){
+  if(!stats.sound) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    let o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.frequency.value=freq; g.gain.value=.08;
+    o.connect(g); g.connect(audioCtx.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.18);
+    o.stop(audioCtx.currentTime+.2);
+  }catch(e){}
 }
 
-// ---------- ZVUK ----------
-let audioCtx = null;
-function beep(freq) {
-  if (!stats.sound) return;
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    let osc = audioCtx.createOscillator();
-    let gain = audioCtx.createGain();
-    osc.frequency.value = freq;
-    gain.gain.value = 0.08;
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start();
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
-    osc.stop(audioCtx.currentTime + 0.2);
-  } catch (e) {}
-}
+let board=[], turn="player", selected=null, powerMode=false, gameOver=false;
+let lost={player:[],enemy:[]}, moveCount=1, snapshot=null, hintSquares=[], extraLife=false;
 
-// ---------- IGRA ----------
-let board = [], turn = "player", selected = null, powerMode = false;
-let gameOver = false, lost = { player:[], enemy:[] }, moveCount = 1;
-let snapshot = null, hintSquares = [], extraLife = false;
-
-function makePiece(type, color) {
-  return { type:type, color:color, powerUsed:false };
-}
-function goHome() {
+function makePiece(type,color){ return {type:type,color:color,powerUsed:false}; }
+function goHome(){
   document.getElementById("gameScreen").classList.add("hidden");
   document.getElementById("shopScreen").classList.add("hidden");
   document.getElementById("homeScreen").classList.remove("hidden");
   drawHome();
 }
-function startGame() {
+function startGame(){
   document.getElementById("homeScreen").classList.add("hidden");
   document.getElementById("shopScreen").classList.add("hidden");
   document.getElementById("gameScreen").classList.remove("hidden");
-  let back = ["rook","knight","bishop","queen","king","rook"];
-  board = [];
-  for (let r = 0; r < 6; r++) board.push([null,null,null,null,null,null]);
-  for (let c = 0; c < 6; c++) {
-    board[0][c] = makePiece(back[c], "enemy");
-    board[1][c] = makePiece("pawn", "enemy");
-    board[4][c] = makePiece("pawn", "player");
-    board[5][c] = makePiece(back[c], "player");
+  let back=["rook","knight","bishop","queen","king","rook"];
+  board=[];
+  for(let r=0;r<6;r++) board.push([null,null,null,null,null,null]);
+  for(let c=0;c<6;c++){
+    board[0][c]=makePiece(back[c],"enemy");
+    board[1][c]=makePiece("pawn","enemy");
+    board[4][c]=makePiece("pawn","player");
+    board[5][c]=makePiece(back[c],"player");
   }
-  turn = "player"; selected = null; powerMode = false; gameOver = false;
-  lost = { player:[], enemy:[] }; moveCount = 1;
-  snapshot = null; hintSquares = []; extraLife = false;
-  setStatus(t("yourTurn"));
-  draw();
-  beep(500);
+  turn="player"; selected=null; powerMode=false; gameOver=false;
+  lost={player:[],enemy:[]}; moveCount=1; snapshot=null; hintSquares=[]; extraLife=false;
+  setStatus(t("yourTurn")); draw(); beep(500);
 }
-function setStatus(text) { document.getElementById("status").textContent = text; }
-function inside(r, c) { return r >= 0 && r < 6 && c >= 0 && c < 6; }
+function setStatus(x){ document.getElementById("status").textContent=x; }
+function inside(r,c){ return r>=0&&r<6&&c>=0&&c<6; }
 
-function movesFor(r, c, usePower) {
-  let piece = board[r][c];
-  if (!piece) return [];
-  let moves = [];
-  let dir = piece.color === "player" ? -1 : 1;
-  function add(nr, nc) {
-    if (!inside(nr, nc)) return;
-    let target = board[nr][nc];
-    if (!target || target.color !== piece.color) moves.push([nr, nc]);
-  }
-  function slide(dr, dc, through) {
-    let nr = r + dr, nc = c + dc;
-    while (inside(nr, nc)) {
-      let target = board[nr][nc];
-      if (!target) moves.push([nr, nc]);
-      else if (target.color !== piece.color) {
-        moves.push([nr, nc]);
-        if (!through) break;
-      } else if (!through) break;
-      nr += dr; nc += dc;
+function movesFor(r,c,usePower){
+  let piece=board[r][c]; if(!piece) return [];
+  let moves=[], dir=piece.color==="player"?-1:1;
+  function add(nr,nc){ if(!inside(nr,nc))return;
+    let tg=board[nr][nc]; if(!tg||tg.color!==piece.color) moves.push([nr,nc]); }
+  function slide(dr,dc,through,emptyOnly){
+    let nr=r+dr,nc=c+dc;
+    while(inside(nr,nc)){
+      let tg=board[nr][nc];
+      if(!tg) moves.push([nr,nc]);
+      else if(tg.color!==piece.color){ if(!emptyOnly) moves.push([nr,nc]); if(!through) break; }
+      else if(!through) break;
+      nr+=dr; nc+=dc;
     }
   }
-  if (usePower) {
-    if (piece.type === "pawn") {
-      if (inside(r + dir, c) && !board[r + dir][c]
-          && inside(r + 2 * dir, c) && !board[r + 2 * dir][c]) {
-        moves.push([r + 2 * dir, c]);
+  if(usePower){
+    if(piece.type==="pawn"){
+      if(inside(r+dir,c)&&!board[r+dir][c]&&inside(r+2*dir,c)&&!board[r+2*dir][c])
+        moves.push([r+2*dir,c]);
+    } else if(piece.type==="knight"){
+      for(let nr=0;nr<6;nr++) for(let nc=0;nc<6;nc++) if(!board[nr][nc]) moves.push([nr,nc]);
+    } else if(piece.type==="bishop"){
+      // Nova moć: prolazi kroz sve, ubija protivnike na putu, staje samo na slobodno
+      slide(-1,-1,true,true); slide(-1,1,true,true); slide(1,-1,true,true); slide(1,1,true,true);
+    } else if(piece.type==="rook"){
+      for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+        let nr=r+dr,nc=c+dc;
+        if(inside(nr,nc)&&board[nr][nc]&&board[nr][nc].color!==piece.color) moves.push([nr,nc]);
       }
-    } else if (piece.type === "knight") {
-      for (let nr = 0; nr < 6; nr++)
-        for (let nc = 0; nc < 6; nc++)
-          if (!board[nr][nc]) moves.push([nr, nc]);
-    } else if (piece.type === "bishop") {
-      slide(-1,-1,true); slide(-1,1,true); slide(1,-1,true); slide(1,1,true);
-    } else if (piece.type === "rook") {
-      for (let dr = -1; dr <= 1; dr++)
-        for (let dc = -1; dc <= 1; dc++) {
-          let nr = r + dr, nc = c + dc;
-          if (inside(nr, nc) && board[nr][nc]
-              && board[nr][nc].color !== piece.color) moves.push([nr, nc]);
-        }
-    } else if (piece.type === "queen") {
-      if (lost[piece.color].length > 0) {
-        let rows = piece.color === "player" ? [4,5] : [0,1];
-        rows.forEach(function(nr) {
-          for (let nc = 0; nc < 6; nc++)
-            if (!board[nr][nc]) moves.push([nr, nc]);
+    } else if(piece.type==="queen"){
+      if(lost[piece.color].length>0){
+        (piece.color==="player"?[4,5]:[0,1]).forEach(nr=>{
+          for(let nc=0;nc<6;nc++) if(!board[nr][nc]) moves.push([nr,nc]);
         });
       }
     }
     return moves;
   }
-  if (piece.type === "pawn") {
-    if (inside(r + dir, c) && !board[r + dir][c]) moves.push([r + dir, c]);
-    [-1,1].forEach(function(dc) {
-      let nr = r + dir, nc = c + dc;
-      if (inside(nr, nc) && board[nr][nc]
-          && board[nr][nc].color !== piece.color) moves.push([nr, nc]);
-    });
-  } else if (piece.type === "knight") {
-    [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]
-      .forEach(function(d){ add(r + d[0], c + d[1]); });
-  } else if (piece.type === "bishop") {
-    slide(-1,-1); slide(-1,1); slide(1,-1); slide(1,1);
-  } else if (piece.type === "rook") {
-    slide(-1,0); slide(1,0); slide(0,-1); slide(0,1);
-  } else if (piece.type === "queen") {
-    slide(-1,-1); slide(-1,1); slide(1,-1); slide(1,1);
-    slide(-1,0); slide(1,0); slide(0,-1); slide(0,1);
-  } else if (piece.type === "king") {
-    for (let dr = -1; dr <= 1; dr++)
-      for (let dc = -1; dc <= 1; dc++)
-        if (dr || dc) add(r + dr, c + dc);
+  if(piece.type==="pawn"){
+    if(inside(r+dir,c)&&!board[r+dir][c]) moves.push([r+dir,c]);
+    [-1,1].forEach(dc=>{ let nr=r+dir,nc=c+dc;
+      if(inside(nr,nc)&&board[nr][nc]&&board[nr][nc].color!==piece.color) moves.push([nr,nc]); });
+  } else if(piece.type==="knight"){
+    [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(d=>add(r+d[0],c+d[1]));
+  } else if(piece.type==="bishop"){ slide(-1,-1);slide(-1,1);slide(1,-1);slide(1,1); }
+  else if(piece.type==="rook"){ slide(-1,0);slide(1,0);slide(0,-1);slide(0,1); }
+  else if(piece.type==="queen"){
+    slide(-1,-1);slide(-1,1);slide(1,-1);slide(1,1);
+    slide(-1,0);slide(1,0);slide(0,-1);slide(0,1);
+  } else if(piece.type==="king"){
+    for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) if(dr||dc) add(r+dr,c+dc);
   }
   return moves;
 }
 
-function draw() {
-  let el = document.getElementById("board");
-  el.innerHTML = "";
-  let legal = selected ? movesFor(selected[0], selected[1], powerMode) : [];
-  for (let r = 0; r < 6; r++) {
-    for (let c = 0; c < 6; c++) {
-      let btn = document.createElement("button");
-      btn.className = "square " + ((r + c) % 2 === 0 ? "light" : "dark");
-      if (selected && selected[0] === r && selected[1] === c) btn.classList.add("selected");
-      if (hintSquares.some(function(m){ return m[0] === r && m[1] === c; }))
-        btn.classList.add("hintSq");
-      legal.forEach(function(m) {
-        if (m[0] === r && m[1] === c)
-          btn.classList.add(board[r][c] ? "capture" : "move");
-      });
-      let piece = board[r][c];
-      if (piece) {
-        let span = document.createElement("span");
-        span.className = "piece " + piece.color + (!piece.powerUsed ? " glow" : "");
-        span.textContent = ICON[piece.type];
-        btn.appendChild(span);
-      }
-      btn.onclick = (function(rr, cc){ return function(){ clickSquare(rr, cc); }; })(r, c);
-      el.appendChild(btn);
+function draw(){
+  let el=document.getElementById("board"); el.innerHTML="";
+  let legal=selected?movesFor(selected[0],selected[1],powerMode):[];
+  for(let r=0;r<6;r++) for(let c=0;c<6;c++){
+    let btn=document.createElement("button");
+    btn.className="square "+((r+c)%2===0?"light":"dark");
+    if(selected&&selected[0]===r&&selected[1]===c) btn.classList.add("selected");
+    if(hintSquares.some(m=>m[0]===r&&m[1]===c)) btn.classList.add("hintSq");
+    legal.forEach(m=>{ if(m[0]===r&&m[1]===c)
+      btn.classList.add(board[r][c]?"capture":"move"); });
+    let piece=board[r][c];
+    if(piece){
+      let span=document.createElement("span");
+      span.className="piece "+piece.color+(!piece.powerUsed?" glow":"");
+      span.textContent=ICON[piece.type];
+      btn.appendChild(span);
     }
+    btn.onclick=(function(rr,cc){return function(){clickSquare(rr,cc);};})(r,c);
+    el.appendChild(btn);
   }
-  document.getElementById("moveCounter").textContent = t("move") + ": " + moveCount;
-  let btn = document.getElementById("powerBtn");
-  if (selected) {
-    let piece = board[selected[0]][selected[1]];
-    btn.disabled = !piece || piece.powerUsed || piece.type === "king";
-    btn.textContent = powerMode ? t("powerOn") : t("power");
-  } else {
-    btn.disabled = true;
-    btn.textContent = t("power");
-  }
-  document.getElementById("undoBtn").textContent =
-    t("undo") + " ×" + stats.helpers.undo;
-  document.getElementById("hintBtn").textContent =
-    t("hint") + " ×" + stats.helpers.hint;
-  document.getElementById("lifeBtn").textContent =
-    (extraLife ? "❤️ ✔" : t("life") + " ×" + stats.helpers.life);
-  document.getElementById("undoBtn").disabled =
-    !snapshot || stats.helpers.undo === 0 || gameOver;
-  document.getElementById("hintBtn").disabled =
-    stats.helpers.hint === 0 || gameOver || turn !== "player";
-  document.getElementById("lifeBtn").disabled =
-    extraLife || stats.helpers.life === 0 || gameOver;
+  document.getElementById("moveCounter").textContent=t("move")+": "+moveCount;
+  let btn=document.getElementById("powerBtn");
+  if(selected){
+    let piece=board[selected[0]][selected[1]];
+    btn.disabled=!piece||piece.powerUsed||piece.type==="king";
+    btn.textContent=powerMode?t("powerOn"):t("power");
+  } else { btn.disabled=true; btn.textContent=t("power"); }
+  document.getElementById("undoBtn").textContent=t("undo")+" ×"+stats.helpers.undo;
+  document.getElementById("hintBtn").textContent=t("hint")+" ×"+stats.helpers.hint;
+  document.getElementById("lifeBtn").textContent=extraLife?"❤️ ✔":t("life")+" ×"+stats.helpers.life;
+  document.getElementById("undoBtn").disabled=!snapshot||stats.helpers.undo===0||gameOver;
+  document.getElementById("hintBtn").disabled=stats.helpers.hint===0||gameOver||turn!=="player";
+  document.getElementById("lifeBtn").disabled=extraLife||stats.helpers.life===0||gameOver;
 }
-function togglePower() { powerMode = !powerMode; beep(900); draw(); }
+function togglePower(){ powerMode=!powerMode; beep(900); draw(); }
 
-function saveSnapshot() {
-  snapshot = {
-    board: board.map(function(row){
-      return row.map(function(p){ return p ? Object.assign({}, p) : null; });
-    }),
-    lost: { player: lost.player.slice(), enemy: lost.enemy.slice() },
-    moveCount: moveCount, extraLife: extraLife
+function saveSnapshot(){
+  snapshot={
+    board:board.map(row=>row.map(p=>p?Object.assign({},p):null)),
+    lost:{player:lost.player.slice(),enemy:lost.enemy.slice()},
+    moveCount:moveCount, extraLife:extraLife
   };
 }
-function useUndo() {
-  if (!snapshot || stats.helpers.undo === 0 || turn !== "player") return;
+function useUndo(){
+  if(!snapshot||stats.helpers.undo===0||turn!=="player") return;
   stats.helpers.undo--;
-  board = snapshot.board;
-  lost = snapshot.lost;
-  moveCount = snapshot.moveCount;
-  extraLife = snapshot.extraLife;
-  snapshot = null; selected = null; powerMode = false; hintSquares = [];
-  gameOver = false;
-  saveStats();
-  setStatus(t("yourTurn"));
-  draw();
+  board=snapshot.board; lost=snapshot.lost; moveCount=snapshot.moveCount;
+  extraLife=snapshot.extraLife; snapshot=null; selected=null;
+  powerMode=false; hintSquares=[]; gameOver=false;
+  saveStats(); setStatus(t("yourTurn")); draw();
 }
-function useLife() {
-  if (extraLife || stats.helpers.life === 0) return;
-  stats.helpers.life--;
-  extraLife = true;
-  saveStats();
-  beep(1000);
-  draw();
+function useLife(){
+  if(extraLife||stats.helpers.life===0) return;
+  stats.helpers.life--; extraLife=true; saveStats(); beep(1000); draw();
 }
-function useHint() {
-  if (stats.helpers.hint === 0 || turn !== "player" || gameOver) return;
-  let best = null;
-  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
-    let piece = board[r][c];
-    if (!piece || piece.color !== "player") continue;
-    movesFor(r, c, false).forEach(function(m) {
-      let target = board[m[0]][m[1]];
-      let score = target ? VALUE[target.type] * 10 : 0;
-      let sf = board[r][c], st = board[m[0]][m[1]];
-      board[m[0]][m[1]] = sf; board[r][c] = null;
-      if (isAttacked(m[0], m[1], "enemy")) score -= VALUE[piece.type] * 6;
-      board[r][c] = sf; board[m[0]][m[1]] = st;
-      if (!best || score > best.score)
-        best = { r:r, c:c, nr:m[0], nc:m[1], score:score };
+function useHint(){
+  if(stats.helpers.hint===0||turn!=="player"||gameOver) return;
+  let best=null;
+  for(let r=0;r<6;r++) for(let c=0;c<6;c++){
+    let piece=board[r][c];
+    if(!piece||piece.color!=="player") continue;
+    movesFor(r,c,false).forEach(m=>{
+      let tg=board[m[0]][m[1]];
+      let score=tg?VALUE[tg.type]*10:0;
+      let sf=board[r][c],st=board[m[0]][m[1]];
+      board[m[0]][m[1]]=sf; board[r][c]=null;
+      if(isAttacked(m[0],m[1],"enemy")) score-=VALUE[piece.type]*6;
+      board[r][c]=sf; board[m[0]][m[1]]=st;
+      if(!best||score>best.score) best={r:r,c:c,nr:m[0],nc:m[1],score:score};
     });
   }
-  if (best) {
+  if(best){
     stats.helpers.hint--;
-    hintSquares = [[best.r, best.c], [best.nr, best.nc]];
-    saveStats();
-    beep(1000);
-    draw();
+    hintSquares=[[best.r,best.c],[best.nr,best.nc]];
+    saveStats(); beep(1000); draw();
   }
 }
-
-function clickSquare(r, c) {
-  if (gameOver || turn !== "player") return;
-  let piece = board[r][c];
-  if (selected) {
-    let legal = movesFor(selected[0], selected[1], powerMode);
-    if (legal.some(function(m){ return m[0] === r && m[1] === c; })) {
-      saveSnapshot();
-      hintSquares = [];
-      doMove(selected[0], selected[1], r, c, powerMode);
+function clickSquare(r,c){
+  if(gameOver||turn!=="player") return;
+  let piece=board[r][c];
+  if(selected){
+    let legal=movesFor(selected[0],selected[1],powerMode);
+    if(legal.some(m=>m[0]===r&&m[1]===c)){
+      saveSnapshot(); hintSquares=[];
+      doMove(selected[0],selected[1],r,c,powerMode);
       return;
     }
   }
-  if (piece && piece.color === "player") {
-    selected = [r, c]; powerMode = false; beep(650);
-  } else {
-    selected = null; powerMode = false;
-  }
+  if(piece&&piece.color==="player"){ selected=[r,c]; powerMode=false; beep(650); }
+  else { selected=null; powerMode=false; }
   draw();
 }
 
-function endGame(playerWon) {
-  gameOver = true;
-  selected = null;
-  let oldLevel = level();
-  let xp, coins;
-  if (playerWon) {
+// ---------- ENGINE ZA BRILJANTAN POTEZ ----------
+function allMoves(color){
+  let list=[];
+  for(let r=0;r<6;r++) for(let c=0;c<6;c++){
+    let p=board[r][c];
+    if(p&&p.color===color)
+      movesFor(r,c,false).forEach(m=>list.push([r,c,m[0],m[1]]));
+  }
+  return list;
+}
+function evaluate(){
+  let score=0;
+  for(let r=0;r<6;r++) for(let c=0;c<6;c++){
+    let p=board[r][c]; if(!p) continue;
+    let v=VALUE[p.type]*100;
+    if(p.type==="pawn") v+=p.color==="player"?(5-r)*4:r*4;
+    score+=p.color==="player"?v:-v;
+  }
+  return score;
+}
+// Isprobaj potez, vrati podatke za poništavanje. winner = boja koja je pojela kralja
+function simApply(r,c,nr,nc){
+  let piece=board[r][c], target=board[nr][nc];
+  let undo={r:r,c:c,nr:nr,nc:nc,piece:piece,target:target,
+    oldType:piece.type,winner:null,kingSaved:false,oldExtra:extraLife};
+  if(target&&target.type==="king"){
+    if(target.color==="player"&&extraLife){
+      extraLife=false; undo.kingSaved=true; return undo;
+    }
+    if(!target.powerUsed){
+      target.powerUsed=true; undo.kingSaved=true; undo.consumedPower=true; return undo;
+    }
+    undo.winner=piece.color;
+  }
+  board[nr][nc]=piece; board[r][c]=null;
+  if(piece.type==="pawn"&&(nr===0||nr===5)) piece.type="queen";
+  return undo;
+}
+function simUndo(u){
+  extraLife=u.oldExtra;
+  if(u.kingSaved){
+    if(u.consumedPower) u.target.powerUsed=false;
+    return;
+  }
+  u.piece.type=u.oldType;
+  board[u.r][u.c]=u.piece;
+  board[u.nr][u.nc]=u.target;
+}
+function minimax(depth,color,alpha,beta){
+  if(depth===0) return evaluate();
+  let moves=allMoves(color);
+  if(moves.length===0) return evaluate();
+  let next=color==="player"?"enemy":"player";
+  if(color==="player"){
+    let best=-Infinity;
+    for(let mv of moves){
+      let u=simApply(mv[0],mv[1],mv[2],mv[3]);
+      let s=u.winner==="player"?10000:minimax(depth-1,next,alpha,beta);
+      simUndo(u);
+      best=Math.max(best,s); alpha=Math.max(alpha,best);
+      if(beta<=alpha) break;
+    }
+    return best;
+  } else {
+    let best=Infinity;
+    for(let mv of moves){
+      let u=simApply(mv[0],mv[1],mv[2],mv[3]);
+      let s=u.winner==="enemy"?-10000:minimax(depth-1,next,alpha,beta);
+      simUndo(u);
+      best=Math.min(best,s); beta=Math.min(beta,best);
+      if(beta<=alpha) break;
+    }
+    return best;
+  }
+}
+function moveScore(r,c,nr,nc){
+  let u=simApply(r,c,nr,nc);
+  let s=u.winner==="player"?10000:minimax(2,"enemy",-Infinity,Infinity);
+  simUndo(u);
+  return s;
+}
+// Briljantno = žrtva + (skoro) najbolji potez po engineu, kao na Chess.com
+function isBrilliant(r,c,nr,nc){
+  let piece=board[r][c], target=board[nr][nc];
+  if(!piece||piece.color!=="player"||piece.type==="king") return false;
+  if(target&&target.type==="king") return false;
+  let before=evaluate();
+  if(before>600) return false; // već uvjerljivo vodiš, nije briljantno
+  // Je li figura nakon poteza na udaru, a vrijedi više nego što je pojela?
+  let u=simApply(r,c,nr,nc);
+  let attacked=isAttacked(nr,nc,"enemy");
+  simUndo(u);
+  let capturedValue=target?VALUE[target.type]:0;
+  if(!attacked||VALUE[piece.type]<=capturedValue) return false;
+  // Je li potez (skoro) najbolji?
+  let played=moveScore(r,c,nr,nc);
+  if(played<-200) return false;
+  let best=-Infinity;
+  allMoves("player").forEach(mv=>{
+    best=Math.max(best,moveScore(mv[0],mv[1],mv[2],mv[3]));
+  });
+  return played>=best-40;
+}
+
+// ---------- BRILJANTNA ANIMACIJA ----------
+let brilliantCallback=null, brilliantTimer=null;
+function showBrilliant(pieceType,victimType,callback){
+  stats.coins+=10; saveStats();
+  document.getElementById("brilliantText").textContent="✨ "+t("brilliant");
+  document.getElementById("skipText").textContent=t("skip");
+  let atk=document.getElementById("attacker");
+  atk.textContent=ICON[pieceType];
+  atk.className="";
+  void atk.offsetWidth; // ponovno pokreni animaciju
+  atk.className="anim-"+pieceType;
+  let vic=document.getElementById("victim");
+  vic.textContent=ICON[victimType||"king"];
+  vic.style.animation="none"; void vic.offsetWidth; vic.style.animation="";
+  let beam=document.getElementById("beam");
+  beam.className=pieceType==="bishop"?"beamOn":"";
+  document.getElementById("brilliantOverlay").classList.remove("hidden");
+  beep(880); setTimeout(()=>beep(1174),250); setTimeout(()=>beep(1568),500);
+  brilliantCallback=callback;
+  brilliantTimer=setTimeout(skipBrilliant,2300);
+}
+function skipBrilliant(){
+  if(!brilliantCallback) return;
+  clearTimeout(brilliantTimer);
+  document.getElementById("brilliantOverlay").classList.add("hidden");
+  let cb=brilliantCallback; brilliantCallback=null;
+  cb();
+}
+
+function endGame(playerWon){
+  gameOver=true; selected=null;
+  let oldLevel=level(), xp, coins;
+  if(playerWon){
     stats.wins++;
-    xp = stats.difficulty === "hard" ? 100 : stats.difficulty === "medium" ? 70 : 50;
-    coins = stats.difficulty === "hard" ? 60 : stats.difficulty === "medium" ? 45 : 30;
-    confetti(); beep(880);
-    setTimeout(function(){ beep(1100); }, 200);
+    xp=stats.difficulty==="hard"?100:stats.difficulty==="medium"?70:50;
+    coins=stats.difficulty==="hard"?60:stats.difficulty==="medium"?45:30;
+    confetti(); beep(880); setTimeout(()=>beep(1100),200);
   } else {
-    stats.losses++;
-    xp = 10; coins = 5;
-    beep(220);
+    stats.losses++; xp=10; coins=5; beep(220);
   }
-  stats.xp += xp;
-  stats.coins += coins;
-  let msg = (playerWon ? t("won") : t("lost"))
-    + " +" + xp + " XP, +" + coins + " 🪙";
-  if (level() > oldLevel) {
-    let bonus = (level() - oldLevel) * 50;
-    stats.coins += bonus;
-    msg += " " + t("levelUp") + " +" + bonus + " 🪙";
+  stats.xp+=xp; stats.coins+=coins;
+  let msg=(playerWon?t("won"):t("lost"))+" +"+xp+" XP, +"+coins+" 🪙";
+  if(level()>oldLevel){
+    let bonus=(level()-oldLevel)*50;
+    stats.coins+=bonus;
+    msg+=" "+t("levelUp")+" +"+bonus+" 🪙";
   }
-  saveStats();
-  setStatus(msg);
-  draw();
+  saveStats(); setStatus(msg); draw();
 }
-function confetti() {
-  let emojis = ["🎉","⭐","🏆","✨","🎊"];
-  for (let i = 0; i < 40; i++) {
-    let span = document.createElement("span");
-    span.className = "confetti";
-    span.textContent = emojis[i % emojis.length];
-    span.style.left = Math.random() * 100 + "vw";
-    span.style.animationDelay = Math.random() * 0.8 + "s";
+function confetti(){
+  let emojis=["🎉","⭐","🏆","✨","🎊"];
+  for(let i=0;i<40;i++){
+    let span=document.createElement("span");
+    span.className="confetti";
+    span.textContent=emojis[i%emojis.length];
+    span.style.left=Math.random()*100+"vw";
+    span.style.animationDelay=Math.random()*.8+"s";
     document.body.appendChild(span);
-    setTimeout(function(){ span.remove(); }, 3800);
+    setTimeout(()=>span.remove(),3800);
   }
 }
-function surrender() { if (!gameOver) endGame(false); }
-
-function kingSurvives(target) {
-  if (target.color === "player" && extraLife) {
-    extraLife = false;
-    return t("lifeSaved");
-  }
-  if (!target.powerUsed) {
-    target.powerUsed = true;
-    return t("kingSaved");
-  }
+function surrender(){ if(!gameOver) endGame(false); }
+function kingSurvives(target){
+  if(target.color==="player"&&extraLife){ extraLife=false; return t("lifeSaved"); }
+  if(!target.powerUsed){ target.powerUsed=true; return t("kingSaved"); }
   return null;
 }
 
-function doMove(r, c, nr, nc, usePower) {
-  let piece = board[r][c];
-  let target = board[nr][nc];
-  let message = "";
-  if (usePower) piece.powerUsed = true;
+function doMove(r,c,nr,nc,usePower){
+  let piece=board[r][c], target=board[nr][nc], message="";
+  // Briljantno se provjerava prije poteza, dok je ploča još stara
+  let brilliant=!usePower&&piece.color==="player"&&isBrilliant(r,c,nr,nc);
+  let victimType=target?target.type:null;
+  if(usePower) piece.powerUsed=true;
 
-  if (usePower && piece.type === "rook") {
-    if (target.type === "king") {
-      let saved = kingSurvives(target);
-      if (saved) {
-        message = saved;
-        beep(400);
-      } else {
-        board[nr][nc] = null;
-        draw();
-        endGame(piece.color === "player");
-        return;
+  if(usePower&&piece.type==="bishop"){
+    // Ubij sve protivnike na putu, kralj gubi život ako ga ima
+    let dr=Math.sign(nr-r), dc=Math.sign(nc-c);
+    let cr=r+dr, cc=c+dc, kingDied=false, killed=0;
+    while(cr!==nr||cc!==nc){
+      let p=board[cr][cc];
+      if(p&&p.color!==piece.color){
+        if(p.type==="king"){
+          let saved=kingSurvives(p);
+          if(saved) message=saved;
+          else { board[cr][cc]=null; kingDied=true; }
+        } else {
+          lost[p.color].push(p.type);
+          board[cr][cc]=null; killed++;
+        }
       }
+      cr+=dr; cc+=dc;
+    }
+    board[nr][nc]=piece; board[r][c]=null;
+    beep(300);
+    if(kingDied){ draw(); endGame(piece.color==="player"); return; }
+    if(killed>0&&!message) message=t("bishopKill");
+  } else if(usePower&&piece.type==="rook"){
+    if(target.type==="king"){
+      let saved=kingSurvives(target);
+      if(saved){ message=saved; beep(400); }
+      else { board[nr][nc]=null; draw(); endGame(piece.color==="player"); return; }
     } else {
       lost[target.color].push(target.type);
-      board[nr][nc] = null;
-      message = t("destroyed") + " " + ICON[target.type] + "!";
+      board[nr][nc]=null;
+      message=t("destroyed")+" "+ICON[target.type]+"!";
       beep(300);
     }
-  } else if (usePower && piece.type === "queen") {
-    lost[piece.color].sort(function(a,b){ return VALUE[b] - VALUE[a]; });
-    let revived = lost[piece.color].shift();
-    let np = makePiece(revived, piece.color);
-    np.powerUsed = true;
-    board[nr][nc] = np;
-    message = t("revived") + " " + ICON[revived] + "!";
+  } else if(usePower&&piece.type==="queen"){
+    lost[piece.color].sort((a,b)=>VALUE[b]-VALUE[a]);
+    let revived=lost[piece.color].shift();
+    let np=makePiece(revived,piece.color); np.powerUsed=true;
+    board[nr][nc]=np;
+    message=t("revived")+" "+ICON[revived]+"!";
     beep(1000);
-  } else if (target && target.type === "king") {
-    let saved = kingSurvives(target);
-    if (saved) {
-      message = saved;
-      beep(400);
-    } else {
-      board[nr][nc] = piece;
-      board[r][c] = null;
-      draw();
-      endGame(piece.color === "player");
-      return;
+  } else if(target&&target.type==="king"){
+    let saved=kingSurvives(target);
+    if(saved){ message=saved; beep(400); }
+    else {
+      board[nr][nc]=piece; board[r][c]=null;
+      draw(); endGame(piece.color==="player"); return;
     }
   } else {
-    if (target) {
-      lost[target.color].push(target.type);
-      beep(300);
-    } else beep(550);
-    board[nr][nc] = piece;
-    board[r][c] = null;
-    if (piece.type === "pawn" && (nr === 0 || nr === 5)) {
-      piece.type = "queen";
-      message = t("promoted");
+    if(target){ lost[target.color].push(target.type); beep(300); }
+    else beep(550);
+    board[nr][nc]=piece; board[r][c]=null;
+    if(piece.type==="pawn"&&(nr===0||nr===5)){
+      piece.type="queen"; message=t("promoted");
     }
   }
 
-  selected = null; powerMode = false;
-  if (turn === "enemy") moveCount++;
-  turn = turn === "player" ? "enemy" : "player";
+  selected=null; powerMode=false;
+  if(turn==="enemy") moveCount++;
+  turn=turn==="player"?"enemy":"player";
   draw();
-  if (turn === "enemy") {
-    setStatus(message || t("thinking"));
-    setTimeout(enemyMove, 700);
-  } else {
-    setStatus(message ? message + " " + t("yourTurn") : t("yourTurn"));
-  }
+  let finish=function(){
+    if(turn==="enemy"){
+      setStatus(message||t("thinking"));
+      setTimeout(enemyMove,700);
+    } else {
+      setStatus(message?message+" "+t("yourTurn"):t("yourTurn"));
+    }
+  };
+  if(brilliant) showBrilliant(piece.type,victimType,finish);
+  else finish();
 }
 
-function isAttacked(r, c, byColor) {
-  for (let pr = 0; pr < 6; pr++) for (let pc = 0; pc < 6; pc++) {
-    let piece = board[pr][pc];
-    if (!piece || piece.color !== byColor) continue;
-    if (movesFor(pr, pc, false).some(function(m){ return m[0] === r && m[1] === c; }))
-      return true;
+function isAttacked(r,c,byColor){
+  for(let pr=0;pr<6;pr++) for(let pc=0;pc<6;pc++){
+    let piece=board[pr][pc];
+    if(!piece||piece.color!==byColor) continue;
+    if(movesFor(pr,pc,false).some(m=>m[0]===r&&m[1]===c)) return true;
   }
   return false;
 }
-function isAttackedBy(r, c, type) {
-  return movesFor(r, c, false).some(function(m) {
-    let target = board[m[0]][m[1]];
-    return target && target.color === "player" && target.type === type;
+function isAttackedBy(r,c,type){
+  return movesFor(r,c,false).some(m=>{
+    let tg=board[m[0]][m[1]];
+    return tg&&tg.color==="player"&&tg.type===type;
   });
 }
-
-function enemyMove() {
-  if (gameOver) return;
-  let difficulty = stats.difficulty;
-  let options = [];
-  let kingPos = null;
-  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
-    let p = board[r][c];
-    if (p && p.color === "enemy" && p.type === "king") kingPos = [r, c];
+function enemyMove(){
+  if(gameOver) return;
+  let difficulty=stats.difficulty, options=[], kingPos=null;
+  for(let r=0;r<6;r++) for(let c=0;c<6;c++){
+    let p=board[r][c];
+    if(p&&p.color==="enemy"&&p.type==="king") kingPos=[r,c];
   }
-  let kingInDanger = kingPos && isAttacked(kingPos[0], kingPos[1], "player");
-
-  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
-    let piece = board[r][c];
-    if (!piece || piece.color !== "enemy") continue;
-    let moveTypes = [false];
-    if (difficulty === "hard" && !piece.powerUsed && piece.type !== "king")
-      moveTypes.push(true);
-
-    moveTypes.forEach(function(usePower) {
-      movesFor(r, c, usePower).forEach(function(m) {
-        let target = board[m[0]][m[1]];
-        let score = Math.random() * 2;
-        if (usePower && piece.type === "rook" && target) {
-          score += VALUE[target.type] * 10;
-          if (target.type === "king" && !target.powerUsed) score -= 50;
-        } else if (usePower && piece.type === "queen") score += 40;
-        else if (usePower && piece.type === "knight") score += m[0] * 1.5;
-        else if (target) {
-          score += VALUE[target.type] * 10;
-          if (target.type === "king" && !target.powerUsed) score -= 50;
+  let kingInDanger=kingPos&&isAttacked(kingPos[0],kingPos[1],"player");
+  for(let r=0;r<6;r++) for(let c=0;c<6;c++){
+    let piece=board[r][c];
+    if(!piece||piece.color!=="enemy") continue;
+    let moveTypes=[false];
+    if(difficulty==="hard"&&!piece.powerUsed&&piece.type!=="king") moveTypes.push(true);
+    moveTypes.forEach(usePower=>{
+      movesFor(r,c,usePower).forEach(m=>{
+        let target=board[m[0]][m[1]], score=Math.random()*2;
+        if(usePower&&piece.type==="rook"&&target){
+          score+=VALUE[target.type]*10;
+          if(target.type==="king"&&!target.powerUsed) score-=50;
+        } else if(usePower&&piece.type==="queen") score+=40;
+        else if(usePower&&piece.type==="knight") score+=m[0]*1.5;
+        else if(usePower&&piece.type==="bishop"){
+          // Broji koliko bi ubio na putu
+          let dr=Math.sign(m[0]-r),dc=Math.sign(m[1]-c),cr=r+dr,cc=c+dc;
+          while(cr!==m[0]||cc!==m[1]){
+            let p=board[cr][cc];
+            if(p&&p.color==="player") score+=VALUE[p.type]*10;
+            cr+=dr; cc+=dc;
+          }
         }
-        if (piece.type === "pawn") score += m[0] * 0.3;
-
-        let savedFrom = board[r][c], savedTo = board[m[0]][m[1]];
-        if (usePower && piece.type === "rook") board[m[0]][m[1]] = null;
-        else if (usePower && piece.type === "queen")
-          board[m[0]][m[1]] = makePiece("pawn", "enemy");
-        else { board[m[0]][m[1]] = savedFrom; board[r][c] = null; }
-
-        let newKing = piece.type === "king" ? m : kingPos;
-        let stillInDanger = newKing && isAttacked(newKing[0], newKing[1], "player");
-        if (kingInDanger) score += stillInDanger ? -1000 : 1000;
-        else if (stillInDanger) score -= 300;
-
-        if (difficulty !== "easy" && !(usePower && piece.type === "rook")
-            && !(usePower && piece.type === "queen")) {
-          if (isAttacked(m[0], m[1], "player")) score -= VALUE[piece.type] * 6;
-          if (difficulty === "hard" && isAttackedBy(m[0], m[1], "king")) score += 25;
+        else if(target){
+          score+=VALUE[target.type]*10;
+          if(target.type==="king"&&!target.powerUsed) score-=50;
         }
-        board[r][c] = savedFrom;
-        board[m[0]][m[1]] = savedTo;
-        options.push({ r:r, c:c, nr:m[0], nc:m[1], usePower:usePower, score:score });
+        if(piece.type==="pawn") score+=m[0]*.3;
+        let savedFrom=board[r][c],savedTo=board[m[0]][m[1]];
+        if(usePower&&piece.type==="rook") board[m[0]][m[1]]=null;
+        else if(usePower&&piece.type==="queen") board[m[0]][m[1]]=makePiece("pawn","enemy");
+        else { board[m[0]][m[1]]=savedFrom; board[r][c]=null; }
+        let newKing=piece.type==="king"?m:kingPos;
+        let still=newKing&&isAttacked(newKing[0],newKing[1],"player");
+        if(kingInDanger) score+=still?-1000:1000;
+        else if(still) score-=300;
+        if(difficulty!=="easy"&&!(usePower&&piece.type==="rook")&&!(usePower&&piece.type==="queen")){
+          if(isAttacked(m[0],m[1],"player")) score-=VALUE[piece.type]*6;
+          if(difficulty==="hard"&&isAttackedBy(m[0],m[1],"king")) score+=25;
+        }
+        board[r][c]=savedFrom; board[m[0]][m[1]]=savedTo;
+        options.push({r:r,c:c,nr:m[0],nc:m[1],usePower:usePower,score:score});
       });
     });
   }
-  if (options.length === 0) { endGame(true); return; }
-  options.sort(function(a,b){ return b.score - a.score; });
-  let best = (difficulty === "easy" && !kingInDanger)
-    ? options[Math.floor(Math.random() * Math.min(5, options.length))]
-    : options[0];
-  doMove(best.r, best.c, best.nr, best.nc, best.usePower);
+  if(options.length===0){ endGame(true); return; }
+  options.sort((a,b)=>b.score-a.score);
+  let best=(difficulty==="easy"&&!kingInDanger)
+    ?options[Math.floor(Math.random()*Math.min(5,options.length))]:options[0];
+  doMove(best.r,best.c,best.nr,best.nc,best.usePower);
 }
 
 drawHome();
