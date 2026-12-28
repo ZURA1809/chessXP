@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ChessXP - šah s moćima</title>
 <meta name="description" content="ChessXP je šah 6x6 s moćima. Igraj protiv računala ili prijatelja.">
-<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
 * { box-sizing:border-box; }
 :root { --light:#334155; --dark:#1e293b; --p1:#38bdf8; --p2:#0369a1; --e1:#f87171; --e2:#991b1b; }
@@ -57,8 +57,6 @@ button.action:disabled { opacity:.35; }
 .confetti { position:fixed; top:-40px; font-size:30px; animation:fall 2.6s linear forwards;
   z-index:50; pointer-events:none; }
 @keyframes fall { to { transform:translateY(110vh) rotate(540deg); } }
-
-/* ===== ANIME BRILJANTNA ANIMACIJA ===== */
 #brilliantOverlay { position:fixed; inset:0; background:#000; z-index:100; overflow:hidden;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   animation:screenShake 4s forwards; }
@@ -94,7 +92,7 @@ button.action:disabled { opacity:.35; }
 #stage { position:relative; width:100%; height:300px; z-index:3; }
 #attackerWrap { position:absolute; top:50px; left:6%; width:200px; height:200px; }
 #aura { position:absolute; inset:-45px; border-radius:50%; opacity:0;
-  background:radial-gradient(circle, rgba(250,204,21,.0) 30%, rgba(249,115,22,.85) 62%, rgba(239,68,68,0) 75%);
+  background:radial-gradient(circle, rgba(250,204,21,0) 30%, rgba(249,115,22,.85) 62%, rgba(239,68,68,0) 75%);
   filter:blur(6px); animation:auraGrow 4s forwards; }
 @keyframes auraGrow {
   0% { opacity:0; transform:scale(.4); }
@@ -120,8 +118,6 @@ button.action:disabled { opacity:.35; }
 #swords { position:absolute; top:-160px; right:4%; font-size:80px; opacity:0; letter-spacing:6px; }
 #slashLine { position:absolute; top:120px; right:2%; width:0; height:10px; background:white;
   box-shadow:0 0 30px 10px rgba(255,255,255,.9); transform:rotate(-32deg); opacity:0; }
-
-/* Svaka figura svoj anime napad */
 .fx-pawn #attackerWrap { animation:pawnCharge 4s forwards; }
 @keyframes pawnCharge {
   0% { left:-220px; transform:scale(.7); }
@@ -305,7 +301,6 @@ friend:"👥 Igraj s prijateljem",copy:"📋 Kopiraj link",copied:"Kopirano! Po�
 makingRoom:"Pravim sobu...",waiting:"Pošalji ovaj link prijatelju. Čekam ga...",
 joining:"Spajam se na prijatelja...",connected:"Prijatelj je tu! 🎉",
 opponentTurn:"Potez prijatelja...",youBlue:"Ti si plavi 🔵",youRed:"Ti si crveni 🔴",
-friendLeft:"Prijatelj je otišao 😢",
 helpHtml:"<b>Cilj:</b> uhvati protivničkog kralja 🤴.<br>Klikni svoju figuru pa polje kamo ide.<br><br>Figura koja <b>svijetli žuto</b> ima moć, radi jednom.<br><br>🛡️ <b>Pješak</b> - 1 naprijed, jede ukoso. Moć: skoči 2.<br>🐴 <b>Konj</b> - slovo L. Moć: teleport.<br>🧙 <b>Lovac</b> - ukoso. Moć: prolazi i <b>ubija sve na putu</b>, staje na slobodno.<br>🏰 <b>Top</b> - ravno. Moć: uništi susjeda.<br>👸 <b>Kraljica</b> - svi smjerovi. Moć: oživi figuru.<br>🤴 <b>Kralj</b> - 1 polje. Moć: preživi prvi napad.<br><br>Žrtvuješ figuru, a potez je najbolji? <b>BRILJANTNO!!</b> +10 🪙<br>👥 S prijateljem: napravi sobu i pošalji mu link."},
 en:{tagline:"6x6 chess, but every piece has a power ⚡",wins:"Wins",losses:"Losses",level:"Level",
 difficulty:"Computer difficulty:",easy:"😊 Easy",medium:"😐 Medium",hard:"😈 Hard",
@@ -324,7 +319,6 @@ friend:"👥 Play with a friend",copy:"📋 Copy link",copied:"Copied! Send it t
 makingRoom:"Creating room...",waiting:"Send this link to your friend. Waiting...",
 joining:"Joining your friend...",connected:"Your friend is here! 🎉",
 opponentTurn:"Friend's turn...",youBlue:"You are blue 🔵",youRed:"You are red 🔴",
-friendLeft:"Your friend left 😢",
 helpHtml:"<b>Goal:</b> capture the enemy king 🤴.<br>Click your piece, then where it goes.<br><br>A <b>glowing yellow</b> piece has a power, works once.<br><br>🛡️ <b>Pawn</b> - 1 forward, captures diagonally. Power: jump 2.<br>🐴 <b>Knight</b> - L shape. Power: teleport.<br>🧙 <b>Bishop</b> - diagonal. Power: passes through and <b>kills everyone in the way</b>, lands on empty.<br>🏰 <b>Rook</b> - straight. Power: destroy a neighbour.<br>👸 <b>Queen</b> - all directions. Power: revive a piece.<br>🤴 <b>King</b> - 1 square. Power: survive first attack.<br><br>Sacrifice a piece and it is the best move? <b>BRILLIANT!!</b> +10 🪙<br>👥 With a friend: create a room and send the link."}
 };
 const BOARDS=[
@@ -428,7 +422,7 @@ function beep(freq){
 
 let board=[],turn="player",selected=null,powerMode=false,gameOver=false;
 let lost={player:[],enemy:[]},moveCount=1,snapshot=null,hintSquares=[],extraLife=false;
-let mode="bot",myColor="player",peer=null,conn=null;
+let mode="bot",myColor="player",mqttClient=null,sendTopic=null,helloTimer=null,gameStarted=false;
 
 function makePiece(type,color){return{type:type,color:color,powerUsed:false};}
 function goHome(){
@@ -438,10 +432,11 @@ function goHome(){
 }
 function startBotGame(){mode="bot";myColor="player";startGame();}
 function restartGame(){
-  if(mode==="friend"&&conn&&conn.open)conn.send({type:"restart"});
+  if(mode==="friend")sendMsg({type:"restart"});
   startGame();
 }
 function startGame(){
+  gameStarted=true;
   document.getElementById("homeScreen").classList.add("hidden");
   document.getElementById("shopScreen").classList.add("hidden");
   document.getElementById("gameScreen").classList.remove("hidden");
@@ -465,36 +460,52 @@ function setStatus(x){document.getElementById("status").textContent=x;}
 function inside(r,c){return r>=0&&r<6&&c>=0&&c<6;}
 
 // ---------- IGRA S PRIJATELJEM PREKO LINKA ----------
-function createRoom(){
-  mode="friend";myColor="player";
-  document.getElementById("roomCard").classList.remove("hidden");
-  document.getElementById("roomStatus").textContent=t("makingRoom");
-  peer=new Peer();
-  peer.on("open",id=>{
-    let link=location.origin+location.pathname+"?room="+id;
-    document.getElementById("roomLink").value=link;
-    document.getElementById("roomStatus").textContent=t("waiting");
-  });
-  peer.on("connection",c=>{conn=c;setupConnection();});
+function sendMsg(obj){
+  if(mqttClient&&sendTopic)mqttClient.publish(sendTopic,JSON.stringify(obj));
 }
-function joinRoom(roomId){
-  mode="friend";myColor="enemy";
-  document.getElementById("roomCard").classList.remove("hidden");
-  document.getElementById("roomStatus").textContent=t("joining");
-  peer=new Peer();
-  peer.on("open",()=>{conn=peer.connect(roomId);setupConnection();});
-}
-function setupConnection(){
-  conn.on("open",()=>{
-    document.getElementById("roomStatus").textContent=t("connected");
-    startGame();
+function connectRoom(code,isHost){
+  mode="friend";myColor=isHost?"player":"enemy";gameStarted=false;
+  let base="chessxp-zura/"+code;
+  let myTopic=base+(isHost?"/toHost":"/toGuest");
+  sendTopic=base+(isHost?"/toGuest":"/toHost");
+  mqttClient=mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
+  mqttClient.on("connect",()=>{
+    mqttClient.subscribe(myTopic);
+    if(isHost){
+      let link=location.origin+location.pathname+"?room="+code;
+      document.getElementById("roomLink").value=link;
+      document.getElementById("roomStatus").textContent=t("waiting");
+    }else{
+      sendMsg({type:"hello"});
+      helloTimer=setInterval(()=>{if(!gameStarted)sendMsg({type:"hello"});},2000);
+    }
   });
-  conn.on("data",data=>{
-    if(data.type==="move")doMove(data.r,data.c,data.nr,data.nc,data.usePower,true);
+  mqttClient.on("message",(topic,payload)=>{
+    let data;
+    try{data=JSON.parse(payload.toString());}catch(e){return;}
+    if(data.type==="hello"&&isHost){
+      sendMsg({type:"start"});
+      if(!gameStarted)startGame();
+    }
+    else if(data.type==="start"&&!isHost){
+      clearInterval(helloTimer);
+      if(!gameStarted)startGame();
+    }
+    else if(data.type==="move")doMove(data.r,data.c,data.nr,data.nc,data.usePower,true);
     else if(data.type==="restart")startGame();
     else if(data.type==="surrender")endGame(myColor==="player");
   });
-  conn.on("close",()=>{if(!gameOver)setStatus(t("friendLeft"));});
+}
+function createRoom(){
+  document.getElementById("roomCard").classList.remove("hidden");
+  document.getElementById("roomStatus").textContent=t("makingRoom");
+  let code=Math.random().toString(36).slice(2,10);
+  connectRoom(code,true);
+}
+function joinRoom(code){
+  document.getElementById("roomCard").classList.remove("hidden");
+  document.getElementById("roomStatus").textContent=t("joining");
+  connectRoom(code,false);
 }
 function copyRoomLink(){
   let input=document.getElementById("roomLink");
@@ -642,8 +653,6 @@ function clickSquare(r,c){
   else{selected=null;powerMode=false;}
   draw();
 }
-
-// ---------- ENGINE ZA BRILJANTAN POTEZ ----------
 function allMoves(color){
   let list=[];
   for(let r=0;r<6;r++)for(let c=0;c<6;c++){
@@ -729,8 +738,6 @@ function isBrilliant(r,c,nr,nc,color){
   allMoves(color).forEach(mv=>{best=Math.max(best,moveScore(mv[0],mv[1],mv[2],mv[3],color));});
   return played>=best-40;
 }
-
-// ---------- ANIME ANIMACIJA ----------
 let brilliantCallback=null,brilliantTimer=null;
 function showBrilliant(pieceType,victimType,callback){
   stats.coins+=10;saveStats();
@@ -753,7 +760,6 @@ function skipBrilliant(){
   document.getElementById("brilliantOverlay").className="hidden";
   let cb=brilliantCallback;brilliantCallback=null;cb();
 }
-
 function endGame(blueWon){
   if(gameOver)return;
   gameOver=true;selected=null;
@@ -789,7 +795,7 @@ function confetti(){
 }
 function surrender(){
   if(gameOver)return;
-  if(mode==="friend"&&conn&&conn.open)conn.send({type:"surrender"});
+  if(mode==="friend")sendMsg({type:"surrender"});
   endGame(myColor!=="player");
 }
 function kingSurvives(target){
@@ -801,8 +807,8 @@ function doMove(r,c,nr,nc,usePower,remote){
   let piece=board[r][c],target=board[nr][nc],message="";
   let brilliant=!usePower&&piece.color===myColor&&isBrilliant(r,c,nr,nc,myColor);
   let victimType=target?target.type:null;
-  if(mode==="friend"&&!remote&&conn&&conn.open)
-    conn.send({type:"move",r:r,c:c,nr:nr,nc:nc,usePower:usePower});
+  if(mode==="friend"&&!remote)
+    sendMsg({type:"move",r:r,c:c,nr:nr,nc:nc,usePower:usePower});
   if(usePower)piece.powerUsed=true;
 
   if(usePower&&piece.type==="bishop"){
@@ -935,7 +941,6 @@ function enemyMove(){
 }
 
 drawHome();
-// Ako si otvorio link od prijatelja, odmah se spoji
 let roomParam=new URLSearchParams(location.search).get("room");
 if(roomParam)joinRoom(roomParam);
 </script>
