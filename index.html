@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="hr">
 <head>
@@ -16,17 +17,89 @@ body {
   flex-direction: column;
   align-items: center;
   padding: 20px 10px 60px 10px;
+  overflow-x: hidden;
 }
 .logo {
-  font-size: 56px;
+  font-size: 64px;
   font-weight: 900;
   font-style: italic;
   color: #38bdf8;
   text-shadow: 0 4px 0 #0369a1;
-  margin: 10px 0 0 0;
+  margin: 16px 0 0 0;
+  text-align: center;
 }
 .logo span { color: #facc15; text-shadow: 0 4px 0 #a16207; }
-.sub { color: #aab; margin-bottom: 16px; text-align: center; }
+.sub { color: #aab; margin-bottom: 18px; text-align: center; }
+.screen {
+  width: 96vw;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.hidden { display: none; }
+.card {
+  width: 100%;
+  background: #1a2233;
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  line-height: 1.7;
+  color: #ddd;
+}
+.stats {
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+  font-size: 15px;
+}
+.stats b { display: block; font-size: 28px; color: white; }
+.xpbar {
+  width: 100%;
+  height: 16px;
+  background: #0a0f1e;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.xpfill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #facc15);
+  border-radius: 10px;
+}
+button.action {
+  background: #facc15;
+  color: #111;
+  border: none;
+  padding: 14px 26px;
+  border-radius: 28px;
+  font-weight: bold;
+  font-size: 17px;
+  cursor: pointer;
+  margin: 5px;
+}
+button.play {
+  font-size: 30px;
+  padding: 18px 70px;
+  background: #22c55e;
+  color: white;
+  box-shadow: 0 6px 0 #15803d;
+  margin: 10px 0 18px 0;
+}
+button.ghost { background: #2a3550; color: white; }
+button.action:disabled { opacity: 0.35; }
+.diff { display: flex; gap: 8px; justify-content: center; }
+.diff button {
+  background: #2a3550;
+  color: white;
+  border: 3px solid transparent;
+  padding: 10px 18px;
+  border-radius: 22px;
+  font-weight: bold;
+  font-size: 15px;
+  cursor: pointer;
+}
+.diff button.active { border-color: #facc15; background: #3b4a6b; }
 #status {
   font-size: 20px;
   font-weight: bold;
@@ -79,55 +152,87 @@ body {
 .glow { box-shadow: 0 0 14px 4px #facc15; }
 .menu {
   display: flex;
-  gap: 10px;
-  margin-top: 16px;
+  gap: 6px;
+  margin-top: 14px;
   flex-wrap: wrap;
   justify-content: center;
 }
-button.action {
-  background: #facc15;
-  color: #111;
-  border: none;
-  padding: 12px 22px;
-  border-radius: 25px;
-  font-weight: bold;
-  font-size: 16px;
-  cursor: pointer;
+.confetti {
+  position: fixed;
+  top: -40px;
+  font-size: 30px;
+  animation: fall 2.6s linear forwards;
+  z-index: 50;
+  pointer-events: none;
 }
-button.action:disabled { opacity: 0.35; }
-button.ghost { background: #2a3550; color: white; }
-#info {
-  width: 96vw;
-  max-width: 480px;
-  background: #1a2233;
-  border-radius: 16px;
-  padding: 14px 18px;
-  margin-top: 16px;
-  line-height: 1.7;
-  color: #ddd;
+@keyframes fall {
+  to { transform: translateY(110vh) rotate(540deg); }
 }
 </style>
 </head>
 <body>
 
-<div class="logo">Chess<span>XP</span></div>
-<div class="sub">Šah 6x6, ali svaka figura ima moć ⚡</div>
+<!-- POČETNI ZASLON -->
+<div class="screen" id="homeScreen">
+  <div class="logo">Chess<span>XP</span></div>
+  <div class="sub">Šah 6x6, ali svaka figura ima moć ⚡</div>
 
-<div id="status">Tvoj potez</div>
-<div id="board"></div>
+  <button class="action play" onclick="startGame()">▶ PLAY</button>
 
-<div class="menu">
-  <button class="action" id="powerBtn" onclick="togglePower()" disabled>⚡ Moć</button>
-  <button class="action ghost" onclick="startGame()">🔄 Nova igra</button>
+  <div class="card">
+    <div class="stats">
+      <div><b id="statWins">0</b>Pobjede</div>
+      <div><b id="statLosses">0</b>Porazi</div>
+      <div><b id="statLevel">1</b>Razina</div>
+    </div>
+    <div style="margin-top:10px">
+      <span id="xpText">0 / 100 XP</span>
+      <div class="xpbar"><div class="xpfill" id="xpFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <b>Težina računala:</b>
+    <div class="diff" style="margin-top:10px">
+      <button id="diffEasy" onclick="setDifficulty('easy')">😊 Lako</button>
+      <button id="diffMedium" onclick="setDifficulty('medium')">😐 Srednje</button>
+      <button id="diffHard" onclick="setDifficulty('hard')">😈 Teško</button>
+    </div>
+  </div>
+
+  <div>
+    <button class="action ghost" onclick="toggleHelp()">❓ Kako se igra</button>
+    <button class="action ghost" id="soundBtn" onclick="toggleSound()">🔊 Zvuk</button>
+  </div>
+
+  <div class="card hidden" id="helpCard" style="margin-top:14px">
+    <b>Cilj:</b> uhvati protivničkog kralja 🤴 prije nego on uhvati tvog.<br>
+    Klikni svoju figuru, pa polje kamo ide. Zeleno polje = možeš tamo,
+    crveno = tamo je protivnik kojeg jedeš.<br><br>
+    Figura koja <b>svijetli žuto</b> još ima moć. Klikni figuru pa gumb ⚡ Moć.
+    Svaka moć radi samo <b>jednom</b> u igri.<br><br>
+    🛡️ <b>Pješak</b> - ide 1 polje naprijed, jede ukoso. Moć: skoči 2 polja.<br>
+    🐴 <b>Konj</b> - skače u obliku slova L. Moć: teleport na bilo koje slobodno polje.<br>
+    🧙 <b>Lovac</b> - ide ukoso. Moć: prolazi kroz figure.<br>
+    🏰 <b>Top</b> - ide ravno. Moć: uništi protivnika pored sebe bez pomicanja.<br>
+    👸 <b>Kraljica</b> - ide u svim smjerovima. Moć: oživi jednu izgubljenu figuru.<br>
+    🤴 <b>Kralj</b> - ide 1 polje u bilo kojem smjeru. Moć: preživi prvi napad.<br><br>
+    Pješak koji dođe do kraja ploče postaje kraljica 👸
+  </div>
 </div>
 
-<div id="info">
-  <b>Kako se igra:</b> klikni svoju figuru, pa polje kamo ide.
-  Figura koja <b>svijetli žuto</b> još ima moć. Klikni figuru pa gumb ⚡ Moć.<br>
-  🛡️ Pješak: skoči 2 polja &nbsp; 🐴 Konj: teleport<br>
-  🧙 Lovac: prolazi kroz figure &nbsp; 🏰 Top: uništi susjeda<br>
-  👸 Kraljica: oživi izgubljenu figuru &nbsp; 🤴 Kralj: preživi prvi napad<br>
-  Pobjeđuje tko prvi uhvati protivničkog kralja.
+<!-- ZASLON IGRE -->
+<div class="screen hidden" id="gameScreen">
+  <div class="logo" style="font-size:40px">Chess<span>XP</span></div>
+  <div id="status">Tvoj potez</div>
+  <div id="board"></div>
+  <div class="menu">
+    <button class="action" id="powerBtn" onclick="togglePower()" disabled>⚡ Moć</button>
+    <button class="action ghost" onclick="startGame()">🔄 Nova igra</button>
+    <button class="action ghost" onclick="surrender()">🏳️ Predaj se</button>
+    <button class="action ghost" onclick="goHome()">🏠 Početna</button>
+  </div>
+  <div class="sub" id="moveCounter" style="margin-top:10px">Potez: 1</div>
 </div>
 
 <script>
@@ -137,18 +242,83 @@ const ICON = {
 };
 const VALUE = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
 
+// ---------- SPREMLJENI PODACI ----------
+let stats = JSON.parse(localStorage.getItem("chessxpStats")
+  || '{"wins":0,"losses":0,"xp":0,"sound":true,"difficulty":"easy"}');
+
+function saveStats() {
+  localStorage.setItem("chessxpStats", JSON.stringify(stats));
+  drawHome();
+}
+function drawHome() {
+  document.getElementById("statWins").textContent = stats.wins;
+  document.getElementById("statLosses").textContent = stats.losses;
+  let level = Math.floor(stats.xp / 100) + 1;
+  document.getElementById("statLevel").textContent = level;
+  document.getElementById("xpText").textContent =
+    (stats.xp % 100) + " / 100 XP do razine " + (level + 1);
+  document.getElementById("xpFill").style.width = (stats.xp % 100) + "%";
+  document.getElementById("soundBtn").textContent =
+    stats.sound ? "🔊 Zvuk" : "🔇 Zvuk";
+  ["easy", "medium", "hard"].forEach(function(d) {
+    let id = "diff" + d.charAt(0).toUpperCase() + d.slice(1);
+    document.getElementById(id).classList.toggle("active", stats.difficulty === d);
+  });
+}
+function setDifficulty(d) {
+  stats.difficulty = d;
+  saveStats();
+  beep(600);
+}
+function toggleSound() {
+  stats.sound = !stats.sound;
+  saveStats();
+  if (stats.sound) beep(700);
+}
+function toggleHelp() {
+  document.getElementById("helpCard").classList.toggle("hidden");
+}
+
+// ---------- ZVUK ----------
+let audioCtx = null;
+function beep(freq) {
+  if (!stats.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let osc = audioCtx.createOscillator();
+    let gain = audioCtx.createGain();
+    osc.frequency.value = freq;
+    gain.gain.value = 0.08;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+    osc.stop(audioCtx.currentTime + 0.2);
+  } catch (e) {}
+}
+
+// ---------- IGRA ----------
 let board = [];
 let turn = "player";
 let selected = null;
 let powerMode = false;
 let gameOver = false;
 let lost = { player: [], enemy: [] };
+let moveCount = 1;
 
 function makePiece(type, color) {
   return { type: type, color: color, powerUsed: false };
 }
 
+function goHome() {
+  document.getElementById("gameScreen").classList.add("hidden");
+  document.getElementById("homeScreen").classList.remove("hidden");
+  drawHome();
+}
+
 function startGame() {
+  document.getElementById("homeScreen").classList.add("hidden");
+  document.getElementById("gameScreen").classList.remove("hidden");
   let back = ["rook", "knight", "bishop", "queen", "king", "rook"];
   board = [];
   for (let r = 0; r < 6; r++) {
@@ -165,14 +335,15 @@ function startGame() {
   powerMode = false;
   gameOver = false;
   lost = { player: [], enemy: [] };
+  moveCount = 1;
   setStatus("Tvoj potez");
   draw();
+  beep(500);
 }
 
 function setStatus(text) {
   document.getElementById("status").textContent = text;
 }
-
 function inside(r, c) {
   return r >= 0 && r < 6 && c >= 0 && c < 6;
 }
@@ -184,11 +355,9 @@ function movesFor(r, c, usePower) {
   let dir = piece.color === "player" ? -1 : 1;
 
   function add(nr, nc) {
-    if (!inside(nr, nc)) return false;
+    if (!inside(nr, nc)) return;
     let target = board[nr][nc];
-    if (!target) { moves.push([nr, nc]); return true; }
-    if (target.color !== piece.color) moves.push([nr, nc]);
-    return false;
+    if (!target || target.color !== piece.color) moves.push([nr, nc]);
   }
   function slide(dr, dc, through) {
     let nr = r + dr, nc = c + dc;
@@ -303,6 +472,7 @@ function draw() {
       el.appendChild(btn);
     }
   }
+  document.getElementById("moveCounter").textContent = "Potez: " + moveCount;
   let btn = document.getElementById("powerBtn");
   if (selected) {
     let piece = board[selected[0]][selected[1]];
@@ -316,6 +486,7 @@ function draw() {
 
 function togglePower() {
   powerMode = !powerMode;
+  beep(900);
   draw();
 }
 
@@ -333,11 +504,53 @@ function clickSquare(r, c) {
   if (piece && piece.color === "player") {
     selected = [r, c];
     powerMode = false;
+    beep(650);
   } else {
     selected = null;
     powerMode = false;
   }
   draw();
+}
+
+function endGame(playerWon) {
+  gameOver = true;
+  selected = null;
+  let gained;
+  if (playerWon) {
+    stats.wins++;
+    gained = stats.difficulty === "hard" ? 100
+      : stats.difficulty === "medium" ? 70 : 50;
+    setStatus("🏆 Pobijedio si! +" + gained + " XP");
+    confetti();
+    beep(880);
+    setTimeout(function() { beep(1100); }, 200);
+  } else {
+    stats.losses++;
+    gained = 10;
+    setStatus("💀 Računalo je pobijedilo. +" + gained + " XP");
+    beep(220);
+  }
+  stats.xp += gained;
+  saveStats();
+  draw();
+}
+
+function confetti() {
+  let emojis = ["🎉", "⭐", "🏆", "✨", "🎊"];
+  for (let i = 0; i < 40; i++) {
+    let span = document.createElement("span");
+    span.className = "confetti";
+    span.textContent = emojis[i % emojis.length];
+    span.style.left = Math.random() * 100 + "vw";
+    span.style.animationDelay = Math.random() * 0.8 + "s";
+    document.body.appendChild(span);
+    setTimeout(function() { span.remove(); }, 3800);
+  }
+}
+
+function surrender() {
+  if (gameOver) return;
+  endGame(false);
 }
 
 function doMove(r, c, nr, nc, usePower) {
@@ -351,6 +564,19 @@ function doMove(r, c, nr, nc, usePower) {
     lost[target.color].push(target.type);
     board[nr][nc] = null;
     message = "🏰 Top je uništio " + ICON[target.type] + "!";
+    beep(300);
+    if (target.type === "king" && target.powerUsed) {
+      draw();
+      endGame(piece.color === "player");
+      return;
+    }
+    if (target.type === "king") {
+      // Kraljeva moć ga spašava i od topa
+      board[nr][nc] = target;
+      lost[target.color].pop();
+      target.powerUsed = true;
+      message = "🤴 Kralj je preživio prvi napad! Moć potrošena.";
+    }
   } else if (usePower && piece.type === "queen") {
     lost[piece.color].sort(function(a, b) { return VALUE[b] - VALUE[a]; });
     let revived = lost[piece.color].shift();
@@ -358,22 +584,24 @@ function doMove(r, c, nr, nc, usePower) {
     newPiece.powerUsed = true;
     board[nr][nc] = newPiece;
     message = "👸 Kraljica je oživjela " + ICON[revived] + "!";
+    beep(1000);
   } else if (target && target.type === "king" && !target.powerUsed) {
     target.powerUsed = true;
     message = "🤴 Kralj je preživio prvi napad! Moć potrošena.";
+    beep(400);
   } else {
     if (target) {
       lost[target.color].push(target.type);
+      beep(300);
       if (target.type === "king") {
         board[nr][nc] = piece;
         board[r][c] = null;
-        gameOver = true;
-        selected = null;
         draw();
-        setStatus(piece.color === "player"
-          ? "🏆 Pobijedio si!" : "💀 Računalo je pobijedilo!");
+        endGame(piece.color === "player");
         return;
       }
+    } else {
+      beep(550);
     }
     board[nr][nc] = piece;
     board[r][c] = null;
@@ -385,6 +613,7 @@ function doMove(r, c, nr, nc, usePower) {
 
   selected = null;
   powerMode = false;
+  if (turn === "enemy") moveCount++;
   turn = turn === "player" ? "enemy" : "player";
   draw();
   if (turn === "enemy") {
@@ -395,36 +624,102 @@ function doMove(r, c, nr, nc, usePower) {
   }
 }
 
+// Je li polje napadnuto od igrača određene boje?
+function isAttacked(r, c, byColor) {
+  for (let pr = 0; pr < 6; pr++) {
+    for (let pc = 0; pc < 6; pc++) {
+      let piece = board[pr][pc];
+      if (!piece || piece.color !== byColor) continue;
+      let moves = movesFor(pr, pc, false);
+      if (moves.some(function(m) { return m[0] === r && m[1] === c; })) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function enemyMove() {
   if (gameOver) return;
+  let difficulty = stats.difficulty;
   let options = [];
+
   for (let r = 0; r < 6; r++) {
     for (let c = 0; c < 6; c++) {
       let piece = board[r][c];
       if (!piece || piece.color !== "enemy") continue;
-      movesFor(r, c, false).forEach(function(m) {
-        let target = board[m[0]][m[1]];
-        let score = Math.random() * 2;
-        if (target) {
-          score += VALUE[target.type] * 10;
-          if (target.type === "king" && !target.powerUsed) score -= 50;
-        }
-        if (piece.type === "pawn") score += m[0] * 0.3;
-        options.push({ r: r, c: c, nr: m[0], nc: m[1], score: score });
+
+      let moveTypes = [false];
+      if (difficulty === "hard" && !piece.powerUsed && piece.type !== "king") {
+        moveTypes.push(true);
+      }
+
+      moveTypes.forEach(function(usePower) {
+        movesFor(r, c, usePower).forEach(function(m) {
+          let target = board[m[0]][m[1]];
+          let score = Math.random() * 2;
+
+          if (usePower && piece.type === "rook" && target) {
+            score += VALUE[target.type] * 10;
+            if (target.type === "king" && !target.powerUsed) score -= 50;
+          } else if (usePower && piece.type === "queen") {
+            score += 40;
+          } else if (usePower && piece.type === "knight") {
+            score += m[0] * 1.5;
+          } else if (target) {
+            score += VALUE[target.type] * 10;
+            if (target.type === "king" && !target.powerUsed) score -= 50;
+          }
+          if (piece.type === "pawn") score += m[0] * 0.3;
+
+          // Srednje i teško: ne idi tamo gdje će te pojesti
+          if (difficulty !== "easy" && !(usePower && piece.type === "rook")
+              && !(usePower && piece.type === "queen")) {
+            let savedFrom = board[r][c];
+            let savedTo = board[m[0]][m[1]];
+            board[m[0]][m[1]] = savedFrom;
+            board[r][c] = null;
+            if (isAttacked(m[0], m[1], "player")) {
+              score -= VALUE[piece.type] * 6;
+            }
+            // Teško: bonus ako odatle napadaš kralja
+            if (difficulty === "hard" && isAttackedBy(m[0], m[1], "king")) {
+              score += 25;
+            }
+            board[r][c] = savedFrom;
+            board[m[0]][m[1]] = savedTo;
+          }
+
+          options.push({
+            r: r, c: c, nr: m[0], nc: m[1],
+            usePower: usePower, score: score
+          });
+        });
       });
     }
   }
+
   if (options.length === 0) {
-    gameOver = true;
-    setStatus("🏆 Računalo nema poteza. Pobijedio si!");
+    endGame(true);
     return;
   }
   options.sort(function(a, b) { return b.score - a.score; });
-  let best = options[0];
-  doMove(best.r, best.c, best.nr, best.nc, false);
+  let best = difficulty === "easy"
+    ? options[Math.floor(Math.random() * Math.min(5, options.length))]
+    : options[0];
+  doMove(best.r, best.c, best.nr, best.nc, best.usePower);
 }
 
-startGame();
+// Napada li figura na (r,c) protivničku figuru tog tipa?
+function isAttackedBy(r, c, type) {
+  let moves = movesFor(r, c, false);
+  return moves.some(function(m) {
+    let target = board[m[0]][m[1]];
+    return target && target.color === "player" && target.type === type;
+  });
+}
+
+drawHome();
 </script>
 </body>
 </html>
